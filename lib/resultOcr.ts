@@ -2,7 +2,7 @@
 // ブラウザ用：リザルト画像を、ブラウザの中で読み取る（Tesseract.js を CDN から読み込む）。
 // 画像は自分の端末の中で処理され、サーバーにも外部のAIサービスにも送られない（無料）。
 // ※ ブラウザ専用（document / Image / canvas を使う）。サーバー側からは呼ばないこと
-//    （サーバーでは lib/ocrCore.ts か lib/serverOcr.ts を使う）。
+//    （サーバーでは、画像の読み取りは行いません）。
 import {
   analyzeLoadedImage,
   readJacketFromImage,

@@ -28,8 +28,20 @@ export default function Home() {
     bonus: 0, // ランクポイントボーナス（0〜99。マスターにはない）
   });
   const [showRankEdit, setShowRankEdit] = useState(false); // ランク・粒の手動修正
+  const [inboxCount, setInboxCount] = useState(0); // ショートカットで届いた、読み込み前の画像の数
+  const [importOnOpen, setImportOnOpen] = useState(false); // 記録画面を開いたらすぐ、受信箱を読み込む
 
   const [stats, setStats] = useState({ wins: 0, losses: 0, draws: 0, totalMatches: 0 });
+
+  // ショートカットで届いた画像の数（ログイン中のみ）
+  useEffect(() => {
+    fetch('/api/shortcut/inbox', { cache: 'no-store' })
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data)) setInboxCount(data.length);
+      })
+      .catch(() => setInboxCount(0));
+  }, []);
 
   // 最初の状態（判定マッチから / ランク指定）を選ぶ画面用
   const [setupDone, setSetupDone] = useState(true); // 読み込み前に一瞬表示されないよう、最初は true にしておく
@@ -242,6 +254,22 @@ export default function Home() {
           </Link>
         )}
 
+        {/* 📥 ショートカットで届いた画像（読み込み前）。読み込むと、ここで判定して、確信が持てるものは自動で登録する */}
+        {inboxCount > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              setImportOnOpen(true);
+              setShowRecordModal(true);
+            }}
+            className="w-full flex items-center gap-3 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/40 rounded-2xl px-5 py-3 transition text-left"
+          >
+            <span className="text-xs font-bold text-amber-300 shrink-0">📥 受信箱</span>
+            <span className="text-xs text-white flex-1">ショートカットで届いた画像が {inboxCount} 枚あります</span>
+            <span className="text-[11px] font-bold text-amber-200 shrink-0">読み込む →</span>
+          </button>
+        )}
+
         {/* メインステージ・カード */}
         <div className="glass-panel rounded-3xl p-5 md:p-8 relative overflow-hidden neon-glow-pink border border-white/10">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 relative z-10">
@@ -451,9 +479,13 @@ export default function Home() {
 
       <RecordModal
         isOpen={showRecordModal}
-        onClose={() => setShowRecordModal(false)}
+        onClose={() => {
+          setShowRecordModal(false);
+          setImportOnOpen(false);
+        }}
         onSubmit={handleRecordSubmit}
         rankName={rankData.isPlacementCompleted ? rankData.rankName : null}
+        autoImport={importOnOpen}
       />
 
       {/* ランク・粒・ボーナスの手動修正 */}

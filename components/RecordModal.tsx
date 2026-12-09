@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   analyzeResultImage,
   describeWeakest,
@@ -14,7 +14,8 @@ import {
 } from '@/lib/resultOcr';
 import { calcMatch } from '@/lib/matchCalc';
 import { bonusDelta } from '@/lib/rank';
-import { toast } from '@/lib/toast';
+import { toast, toastAfterReload } from '@/lib/toast';
+import { autoRegisterBlockers, buildMatchPayload } from '@/lib/autoRegister';
 import { compareDifficulty, SELECTABLE_DIFFICULTIES } from '@/lib/difficulty';
 import { rankRangeTier } from '@/lib/rankRanges';
 import { classifyDifficultyByColor, identifySong, isUsableRingColor, type DifficultyColor } from '@/lib/songMatch';
@@ -32,6 +33,7 @@ interface RecordModalProps {
   onClose: () => void;
   onSubmit: (recordData: any) => void;
   rankName?: string | null; // いまのランク（ランクごとの選曲範囲を、曲の判別の手がかりにする）
+  autoImport?: boolean; // 開いたらすぐ、ショートカットで届いた画像（受信箱）を、読み込む
 }
 
 const initialFormState = {
@@ -50,7 +52,7 @@ const initialFormState = {
   oppMiss: '',
 };
 
-export default function RecordModal({ isOpen, onClose, onSubmit, rankName }: RecordModalProps) {
+export default function RecordModal({ isOpen, onClose, onSubmit, rankName, autoImport }: RecordModalProps) {
   const [songs, setSongs] = useState<SongFromDB[]>([]);
   const [matchForm, setMatchForm] = useState(initialFormState);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -60,6 +62,10 @@ export default function RecordModal({ isOpen, onClose, onSubmit, rankName }: Rec
   const [jackets, setJackets] = useState<JacketRecord[]>([]); // 保存済みの曲ジャケット
   const [inbox, setInbox] = useState<{ id: number; reason?: string | null }[]>([]); // ショートカットから届いた、確認待ちの画像（受信箱）
   const [difficultyColors, setDifficultyColors] = useState<DifficultyColor[]>([]); // 覚えている、難易度ごとの枠の色
+  const [loadedCount, setLoadedCount] = useState(0); // 曲・ジャケット・色・受信箱の、4つの読み込みが、いくつ終わったか
+  const [autoRegisterOn, setAutoRegisterOn] = useState(true); // 確信が持てるものを、自動で登録するか
+  const needsReload = useRef(false); // 自動で登録したので、閉じたあとに、画面を更新する
+  const autoImportedRef = useRef(false);
   const [pendingJacket, setPendingJacket] = useState<JacketHash | null>(null); // 単発モードで読み取ったジャケット
   const [candidates, setCandidates] = useState<SongFromDB[]>([]); // 単発モードの曲の候補（総ノーツ数が同じ曲）
 
@@ -93,7 +99,8 @@ export default function RecordModal({ isOpen, onClose, onSubmit, rankName }: Rec
         })
         .catch(() => {
           setSongs([]);
-        });
+        })
+        .finally(() => setLoadedCount((c) => c + 1));
 
       fetch('/api/songs/jackets')
         .then((res) => res.json())
@@ -102,7 +109,8 @@ export default function RecordModal({ isOpen, onClose, onSubmit, rankName }: Rec
         })
         .catch(() => {
           setJackets([]);
-        });
+        })
+        .finally(() => setLoadedCount((c) => c + 1));
 
       // 難易度ごとの「ジャケットのまわりの色」（難易度の判別に使う）
       fetch('/api/difficulty-colors')
@@ -112,7 +120,8 @@ export default function RecordModal({ isOpen, onClose, onSubmit, rankName }: Rec
         })
         .catch(() => {
           setDifficultyColors([]);
-        });
+        })
+        .finally(() => setLoadedCount((c) => c + 1));
 
       // ショートカットから届いた画像（ログイン中のみ）
       fetch('/api/shortcut/inbox', { cache: 'no-store' })
@@ -122,9 +131,28 @@ export default function RecordModal({ isOpen, onClose, onSubmit, rankName }: Rec
         })
         .catch(() => {
           setInbox([]);
-        });
+        })
+        .finally(() => setLoadedCount((c) => c + 1));
     }
   }, [isOpen]);
+
+  // 開いたときに、読み込みの数を数え直す
+  useEffect(() => {
+    if (isOpen) setLoadedCount(0);
+  }, [isOpen]);
+
+  // 開いたらすぐ、受信箱の画像を読み込む（ホーム画面の「読み込む」から開いたとき）。
+  // 判定には、曲・ジャケット・色のデータが必要なので、4つの読み込みが終わってから始める
+  useEffect(() => {
+    if (!isOpen) {
+      autoImportedRef.current = false;
+      return;
+    }
+    if (autoImport && !autoImportedRef.current && loadedCount >= 4 && inbox.length > 0) {
+      autoImportedRef.current = true;
+      importFromInbox();
+    }
+  }, [isOpen, autoImport, loadedCount, inbox]);
 
   // 曲名・難易度が決まったら、レベルを、登録されている曲のレベルに自動でそろえる。
   // （画面での選択・候補の選択・画像の読み取り・複数枚の切り替え、どの経路でも、難易度とレベルが食い違わないようにする）
@@ -147,6 +175,11 @@ export default function RecordModal({ isOpen, onClose, onSubmit, rankName }: Rec
   const handleClose = () => {
     resetForm();
     onClose();
+    // 自動で登録したときは、画面の表示（ランク・戦績）を最新にする（保存中の通信が終わるのを、少し待つ）
+    if (needsReload.current) {
+      needsReload.current = false;
+      window.setTimeout(() => window.location.reload(), 1500);
+    }
   };
 
   // 登録されている曲の総ノーツ数の一覧（数字の読み間違いを、合計から補正するのに使う）
@@ -162,6 +195,8 @@ export default function RecordModal({ isOpen, onClose, onSubmit, rankName }: Rec
         form: base,
         note: `リザルト画面として認識できませんでした（${ocr.notResultReason ?? ''}）。ランクマッチのリザルト画面全体（横向き）のスクショか、確認してください。`,
         candidates: [] as SongFromDB[],
+        error: true,
+        autoPayload: null as ReturnType<typeof buildMatchPayload> | null,
       };
     }
 
@@ -218,7 +253,15 @@ export default function RecordModal({ isOpen, onClose, onSubmit, rankName }: Rec
       notes.push(`読み取りに自信がない項目があります（${describeWeakest(ocr.weakest)}）。数値を確認してください。`);
     }
 
-    return { form, note: notes.join(' '), candidates: id.others as SongFromDB[] };
+    // 確信が持てるものは、確認なしで登録できる（そうでなければ null）
+    const autoOk = id.chart !== null && autoRegisterBlockers(ocr, id).length === 0;
+    return {
+      form,
+      note: notes.join(' '),
+      candidates: id.others as SongFromDB[],
+      error: false,
+      autoPayload: autoOk && id.chart ? buildMatchPayload(ocr, id.chart) : null,
+    };
   };
 
   // 保存した曲のジャケットが、まだ登録されていない種類なら、その曲のジャケットとして登録する
@@ -324,39 +367,115 @@ export default function RecordModal({ isOpen, onClose, onSubmit, rankName }: Rec
   const handleBatchFilesChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
-    await processBatchFiles(files, []);
+    await processBatchFiles(files, [], false);
   };
 
   // 画像をまとめて解析して、1枚ずつ確認しながら登録できる状態にする
   // uploadIds … ショートカットから届いた画像のとき、その受信箱でのID（保存したら受信箱から消す）
-  const processBatchFiles = async (files: File[], uploadIds: (number | null)[]) => {
+  // 確信が持てる読み取りを、確認なしで登録する（受信箱の画像なら、登録できたら受信箱から消す）。成功したら true
+  const autoRegister = async (payload: unknown, uploadId: number | null): Promise<boolean> => {
+    try {
+      const res = await fetch('/api/matches', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) return false;
+      if (uploadId) {
+        await fetch(`/api/shortcut/inbox/${uploadId}`, { method: 'DELETE' }).catch(() => undefined);
+      }
+      return true;
+    } catch (err) {
+      console.error('自動登録エラー:', err);
+      return false;
+    }
+  };
+
+  // 画像をまとめて読み取って、判定する。
+  //  ・auto が true のとき、確信が持てるものは、確認なしで登録する（古い順に、1枚ずつ。ランクは、順番に積み上がるため）
+  //  ・エラー（リザルト画面でない）・自信が低いものは、確認の列に入れる
+  // uploadIds … ショートカットから届いた画像のとき、その受信箱でのID（登録・破棄したら受信箱から消す）
+  const processBatchFiles = async (files: File[], uploadIds: (number | null)[], auto = false) => {
     setBatchFiles(files);
     setBatchCurrentIndex(0);
     setOcrNote('');
     setOcrLoading(true);
     const parsedArray = [];
+    let autoCount = 0;
+    let errorCount = 0;
 
     // 順番に一括解析
     for (let i = 0; i < files.length; i++) {
       setBatchProgress(i + 1);
       try {
         const ocr = await analyzeResultImage(files[i], { knownTotals: knownTotals() });
-        const { form, note, candidates: cands } = applyOcr(ocr, initialFormState);
+        const applied = applyOcr(ocr, initialFormState);
+        let note = applied.note;
+
+        if (applied.error) errorCount++;
+
+        // 確信が持てるものは、そのまま登録する
+        if (auto && applied.autoPayload) {
+          if (await autoRegister(applied.autoPayload, uploadIds[i] ?? null)) {
+            autoCount++;
+            continue;
+          }
+          note = `自動登録に失敗したため、確認の列に入れました。${note}`;
+        }
+
         parsedArray.push({
           file: files[i],
           previewUrl: URL.createObjectURL(files[i]),
-          data: { ...form, isOpponentHigher: false }, // 常に手動操作（初期値オフ）にする
+          data: { ...applied.form, isOpponentHigher: false }, // 常に手動操作（初期値オフ）にする
           note,
           jacket: ocr.jacket,
-          candidates: cands,
+          candidates: applied.candidates,
           uploadId: uploadIds[i] ?? null,
+          status: applied.error ? 'error' : 'review',
         });
       } catch (err) {
         console.error(`一括解析エラー (${i + 1}枚目):`, err);
+        errorCount++;
+        parsedArray.push({
+          file: files[i],
+          previewUrl: URL.createObjectURL(files[i]),
+          data: { ...initialFormState },
+          note: '画像を読み取れませんでした（エラー）。手で入力するか、この画像を捨ててください。',
+          jacket: null,
+          candidates: [] as SongFromDB[],
+          uploadId: uploadIds[i] ?? null,
+          status: 'error',
+        });
       }
     }
 
     setBatchProgress(0);
+
+    // 結果のまとめ
+    if (auto) {
+      const parts: string[] = [];
+      if (autoCount > 0) parts.push(`${autoCount}件を自動で登録しました`);
+      if (parsedArray.length > 0) parts.push(`${parsedArray.length}件は確認が必要です${errorCount > 0 ? `（うち${errorCount}件はエラー）` : ''}`);
+      const summary = parts.join('。');
+
+      if (autoCount > 0) needsReload.current = true;
+
+      // すべて自動で登録できたとき：画面を最新にして、終わる
+      if (parsedArray.length === 0) {
+        setOcrLoading(false);
+        setBatchResults([]);
+        if (autoCount > 0) {
+          needsReload.current = false;
+          toastAfterReload(summary, 'success');
+          window.location.reload();
+        } else {
+          toast('読み込める画像がありませんでした。', 'info');
+        }
+        return;
+      }
+      if (summary) toast(summary, autoCount > 0 ? 'success' : 'info');
+    }
+
     setBatchResults(parsedArray);
     if (parsedArray.length > 0) {
       setMatchForm(parsedArray[0].data);
@@ -364,6 +483,30 @@ export default function RecordModal({ isOpen, onClose, onSubmit, rankName }: Rec
       setOcrNote(parsedArray[0].note || '');
     }
     setOcrLoading(false);
+  };
+
+  // 確認の列の、いまの画像を捨てる（受信箱から削除する）
+  const discardCurrent = async () => {
+    const current = batchResults[batchCurrentIndex];
+    if (!current?.uploadId) return;
+    try {
+      await fetch(`/api/shortcut/inbox/${current.uploadId}`, { method: 'DELETE' });
+    } catch (err) {
+      console.error('受信箱の画像削除エラー:', err);
+    }
+
+    const remaining = batchResults.filter((_: unknown, i: number) => i !== batchCurrentIndex);
+    if (remaining.length === 0) {
+      toast('受信箱の画像を、すべて処理しました。', 'success');
+      handleClose();
+      return;
+    }
+    const nextIndex = Math.min(batchCurrentIndex, remaining.length - 1);
+    setBatchResults(remaining);
+    setBatchCurrentIndex(nextIndex);
+    setMatchForm(remaining[nextIndex].data);
+    setPreviewUrl(remaining[nextIndex].previewUrl);
+    setOcrNote(remaining[nextIndex].note || '');
   };
 
   // 📥 ショートカットから届いた画像を取り込んで、一括モードで1枚ずつ確認できるようにする
@@ -389,7 +532,7 @@ export default function RecordModal({ isOpen, onClose, onSubmit, rankName }: Rec
         toast('届いた画像を取り込めませんでした。', 'error');
         return;
       }
-      await processBatchFiles(files, ids);
+      await processBatchFiles(files, ids, autoRegisterOn);
     } catch (err) {
       console.error('受信箱の取り込みエラー:', err);
       setOcrLoading(false);
@@ -464,8 +607,7 @@ export default function RecordModal({ isOpen, onClose, onSubmit, rankName }: Rec
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     processSubmitData();
-    resetForm();
-    onClose();
+    handleClose();
   };
 
   const uniqueSongNames = Array.from(new Set(songs.map((s) => s.song_name)));
@@ -553,22 +695,27 @@ export default function RecordModal({ isOpen, onClose, onSubmit, rankName }: Rec
         </div>
 
         {inbox.length > 0 && batchResults.length === 0 && (
-          <div className="bg-amber-950/20 border border-amber-500/40 p-4 rounded-2xl flex items-center justify-between gap-3">
-            <div>
-              <p className="text-xs font-bold text-amber-300">📥 確認待ちの画像が {inbox.length} 枚あります</p>
-              <p className="text-[10px] text-slate-400 mt-0.5">
-                ショートカットで送った画像のうち、読み取りに自信がなかったものです（自信があるものは、自動で登録されています）。取り込むと、1枚ずつ確認しながら登録できます。
-              </p>
-              {inbox[0]?.reason && <p className="text-[10px] text-slate-500 mt-0.5">例）{inbox[0].reason}</p>}
+          <div className="bg-amber-950/20 border border-amber-500/40 p-4 rounded-2xl space-y-2">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-bold text-amber-300">📥 ショートカットで届いた画像が {inbox.length} 枚あります</p>
+                <p className="text-[10px] text-slate-400 mt-0.5">
+                  取り込むと、ここで判定します（リザルト画面か・数字・曲）。確信が持てるものは、そのまま登録します。エラーや、自信が低いものは、1枚ずつ確認できます。
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => importFromInbox()}
+                disabled={ocrLoading}
+                className="bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-white font-bold px-4 py-2 rounded-xl text-xs transition shrink-0"
+              >
+                取り込む
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={importFromInbox}
-              disabled={ocrLoading}
-              className="bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-white font-bold px-4 py-2 rounded-xl text-xs transition shrink-0"
-            >
-              取り込む
-            </button>
+            <label className="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer">
+              <input type="checkbox" checked={autoRegisterOn} onChange={(e) => setAutoRegisterOn(e.target.checked)} />
+              確信が持てるものは、確認なしで自動で登録する
+            </label>
           </div>
         )}
 
@@ -674,8 +821,15 @@ export default function RecordModal({ isOpen, onClose, onSubmit, rankName }: Rec
         )}
 
         {ocrNote && (
-          <div className="bg-amber-950/20 border border-amber-500/40 text-amber-200 text-xs rounded-xl px-4 py-3">
-            ⚠️ {ocrNote}
+          <div
+            className={`text-xs rounded-xl px-4 py-3 border ${
+              mode === 'batch' && batchResults[batchCurrentIndex]?.status === 'error'
+                ? 'bg-red-950/30 border-red-500/40 text-red-200'
+                : 'bg-amber-950/20 border-amber-500/40 text-amber-200'
+            }`}
+          >
+            {mode === 'batch' && batchResults[batchCurrentIndex]?.status === 'error' ? '🚫 エラー：' : '⚠️ '}
+            {ocrNote}
           </div>
         )}
 
@@ -937,6 +1091,17 @@ export default function RecordModal({ isOpen, onClose, onSubmit, rankName }: Rec
               {result === 'WIN' ? '🎉 WIN (粒 +1)' : isBothAP ? '⭐ BOTH AP (粒 +1)' : result === 'LOSE' ? '💀 LOSE (粒 -1)' : '⚖️ DRAW (変動なし)'}
             </span>
           </div>
+
+          {/* 受信箱の画像は、登録せずに捨てることもできる */}
+          {mode === 'batch' && batchResults[batchCurrentIndex]?.uploadId && (
+            <button
+              type="button"
+              onClick={discardCurrent}
+              className="w-full bg-red-950/40 hover:bg-red-900/50 text-red-300 border border-red-500/30 font-bold py-2.5 rounded-xl text-xs transition"
+            >
+              🗑️ この画像を捨てる（受信箱から削除）
+            </button>
+          )}
 
           {/* 保存ボタン：スマホでは、画面の下に固定して、長いフォームでも押しやすくする */}
           <div className="flex space-x-3 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sticky bottom-0 -mx-6 px-6 bg-[#080910]/95 backdrop-blur-md border-t border-white/10 md:static md:mx-0 md:px-0 md:pb-0 md:bg-transparent md:backdrop-blur-none md:border-t-0">
