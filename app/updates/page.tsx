@@ -1,8 +1,8 @@
 // app/updates/page.tsx
 import InfoPageShell from '@/components/InfoPageShell';
-import { SITE_NAME, UPDATES } from '@/lib/siteContent';
+import { UPDATES } from '@/lib/siteContent';
 
-export const metadata = { title: `アップデート情報 | ${SITE_NAME}` };
+export const metadata = { title: 'アップデート情報' };
 
 export default function UpdatesPage() {
   return (

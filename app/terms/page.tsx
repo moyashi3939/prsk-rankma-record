@@ -1,8 +1,8 @@
 // app/terms/page.tsx
 import InfoPageShell from '@/components/InfoPageShell';
-import { SITE_NAME, TERMS, TERMS_INTRO, TERMS_UPDATED } from '@/lib/siteContent';
+import { TERMS, TERMS_INTRO, TERMS_UPDATED } from '@/lib/siteContent';
 
-export const metadata = { title: `利用規約 | ${SITE_NAME}` };
+export const metadata = { title: '利用規約' };
 
 export default function TermsPage() {
   return (

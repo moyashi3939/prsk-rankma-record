@@ -2,7 +2,7 @@
 import InfoPageShell from '@/components/InfoPageShell';
 import { CREDITS, SITE_NAME } from '@/lib/siteContent';
 
-export const metadata = { title: `スペシャルサンクス | ${SITE_NAME}` };
+export const metadata = { title: 'スペシャルサンクス' };
 
 export default function CreditsPage() {
   return (
