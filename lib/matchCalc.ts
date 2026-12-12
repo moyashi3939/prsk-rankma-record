@@ -61,6 +61,8 @@ export function calcMatch(input: MatchCalcInput): MatchCalcResult {
   let result: 'WIN' | 'LOSE' | 'DRAW' = 'DRAW';
   if (myScore > oppScore) result = 'WIN';
   else if (myScore < oppScore) result = 'LOSE';
+  else if (myPerf > oppPerf) result = 'WIN';
+  else if (myPerf < oppPerf) result = 'LOSE';
 
   const isBothAP = result === 'DRAW' && myIsAP && oppIsAP;
 
