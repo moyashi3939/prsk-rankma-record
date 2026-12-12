@@ -21,6 +21,7 @@ import {
   type SongStat,
 } from '@/lib/analytics';
 import { RANKS } from '@/lib/rank';
+import { formatLevel } from '@/lib/levels';
 import { BarRows, Dots, LineChart, StackedBar } from '@/components/charts';
 
 interface RankPoint {
@@ -83,7 +84,7 @@ function withHighlight(groups: Group[], minGames = 5) {
 const songRows = (list: SongStat[]) =>
   list.map((s) => ({
     key: s.key,
-    label: `${s.name}（${s.difficulty}${s.level !== null ? ` Lv.${s.level}` : ''}）`,
+    label: `${s.name}（${s.difficulty}${s.level !== null ? ` Lv.${formatLevel(s.level)}` : ''}）`,
     value: s.winRate,
     sub: `${pctText(s.winRate)}（${s.wins}勝/${s.total}戦）`,
   }));
@@ -413,7 +414,7 @@ export default function AnalyticsPage() {
                 <li key={s.key} className="flex justify-between gap-3 text-[11px]">
                   <span className="text-slate-200 truncate">
                     {i + 1}. {s.name}（{s.difficulty}
-                    {s.level !== null ? ` Lv.${s.level}` : ''}）
+                    {s.level !== null ? ` Lv.${formatLevel(s.level)}` : ''}）
                   </span>
                   <span className="text-slate-400 font-mono shrink-0">
                     {s.total}戦 ／ 勝率 {pctText(s.winRate)} ／ BAD+MISS 平均 {s.badMiss.toFixed(1)}

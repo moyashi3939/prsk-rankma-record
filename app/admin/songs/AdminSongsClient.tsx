@@ -250,6 +250,9 @@ export default function AdminSongsPage() {
             >
               📜 サーバーログへ
             </Link>
+            <Link href="/admin/levels" className="bg-white/10 hover:bg-white/20 text-white font-bold px-4 py-2 rounded-xl text-xs transition">
+              📈 難易度改定へ
+            </Link>
             <Link
               href="/admin/home"
               className="bg-white/10 hover:bg-white/20 text-white font-bold py-2 px-4 rounded-xl text-xs transition"

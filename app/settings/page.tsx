@@ -3,15 +3,23 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import ShortcutSettings from '@/components/ShortcutSettings';
+import PlayerLinks from '@/components/PlayerLinks';
+import { maskEmail, PRIVACY_OPTIONS, type Privacy } from '@/lib/profile';
 
 export default function SettingsPage() {
   const [settings, setSettings] = useState({
     userName: '',
     customId: '',
     userId: '',
+    twitterUrl: '',
+    youtubeUrl: '',
+    otherUrl: '',
+    privacy: 'public' as Privacy,
+    showGameId: false,
     userEmail: '',
     isAdmin: false,
   });
+  const [showEmail, setShowEmail] = useState(false); // メールアドレスを、伏せずに表示するか
 
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<any[]>([]);
@@ -23,7 +31,7 @@ export default function SettingsPage() {
     fetch('/api/settings')
       .then((res) => res.json())
       .then((data) => {
-        if (!data.error) setSettings(data);
+        if (!data.error) setSettings((prev) => ({ ...prev, ...data }));
       })
       .catch((err) => console.error('設定ロードエラー:', err));
 
@@ -69,7 +77,8 @@ export default function SettingsPage() {
       if (res.ok) {
         setMessage('✨ 設定を正常に保存しました！');
       } else {
-        setMessage('❌ 保存に失敗しました。');
+        const data = await res.json().catch(() => ({}));
+        setMessage(`❌ 保存に失敗しました${data.error ? `：${data.error}` : '。'}`);
       }
     } catch (err) {
       setMessage('❌ 通信エラーが発生しました。');
@@ -199,7 +208,16 @@ export default function SettingsPage() {
                   <div className="w-3 h-3 rounded-full bg-emerald-400 animate-pulse" />
                   <div>
                     <span className="text-[10px] text-slate-400 block font-mono">ログイン中のアカウント</span>
-                    <span className="text-sm font-bold text-white font-mono">{settings.userEmail}</span>
+                    <span className="text-sm font-bold text-white font-mono break-all">
+                      {showEmail ? settings.userEmail : maskEmail(settings.userEmail)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowEmail((v) => !v)}
+                      className="ml-2 text-[10px] font-bold text-cyan-300 hover:text-cyan-200 underline"
+                    >
+                      {showEmail ? '隠す' : '表示'}
+                    </button>
                   </div>
                 </div>
                 <button
@@ -229,57 +247,153 @@ export default function SettingsPage() {
         </div>
 
         {/* 👤 プレイヤープロフィール設定 */}
-        <form onSubmit={handleSave} className="space-y-6">
-          <div className="glass-panel p-6 rounded-3xl border border-white/10 space-y-4">
-            <h3 className="text-lg font-black text-pink-400 flex items-center space-x-2">
-              <span>👤 プレイヤープロフィール & 自由ID設定</span>
-            </h3>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {!settings.userEmail ? (
+          <div className="glass-panel p-6 rounded-3xl border border-white/10 space-y-2">
+            <h3 className="text-lg font-black text-pink-400">👤 プレイヤープロフィール</h3>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              プロフィール（表示名・カスタムID・SNSのリンク・公開設定）は、<b className="text-slate-200">Googleアカウントでログインすると</b>、設定できます。
+              アカウントごとにサーバーに保存されるので、どの端末でも、同じ内容になります。
+            </p>
+          </div>
+        ) : (
+          <form onSubmit={handleSave} className="space-y-6">
+            <div className="glass-panel p-6 rounded-3xl border border-white/10 space-y-5">
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">ユーザー名 (表示名)</label>
-                <input
-                  type="text"
-                  value={settings.userName}
-                  onChange={(e) => setSettings({ ...settings, userName: e.target.value })}
-                  className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-2.5 text-white text-xs focus:border-pink-500 focus:outline-none"
-                />
+                <h3 className="text-lg font-black text-pink-400">👤 プレイヤープロフィール</h3>
+                <p className="text-[11px] text-slate-500 mt-1">アカウントごとに、サーバーに保存されます（どの端末でも、同じ内容になります）。</p>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">カスタムID (例: @moyashi)</label>
-                <input
-                  type="text"
-                  value={settings.customId}
-                  onChange={(e) => setSettings({ ...settings, customId: e.target.value })}
-                  placeholder="moyashi"
-                  className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-2.5 text-cyan-400 font-mono text-xs focus:border-pink-500 focus:outline-none"
-                />
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">ユーザー名 (表示名)</label>
+                  <input
+                    type="text"
+                    value={settings.userName}
+                    maxLength={30}
+                    onChange={(e) => setSettings({ ...settings, userName: e.target.value })}
+                    className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-2.5 text-white text-xs focus:border-pink-500 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">カスタムID (例: moyashi)</label>
+                  <input
+                    type="text"
+                    value={settings.customId}
+                    maxLength={30}
+                    onChange={(e) => setSettings({ ...settings, customId: e.target.value })}
+                    placeholder="moyashi"
+                    className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-2.5 text-cyan-400 font-mono text-xs focus:border-pink-500 focus:outline-none"
+                  />
+                  <p className="text-[10px] text-slate-500 mt-1">英数字と _ で、3〜30文字。ほかの人と、重ならないIDにします。</p>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">プロセカゲーム内ID</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={settings.userId}
+                    maxLength={20}
+                    onChange={(e) => setSettings({ ...settings, userId: e.target.value })}
+                    placeholder="1000200030"
+                    className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-2.5 text-white font-mono text-xs focus:border-pink-500 focus:outline-none"
+                  />
+                </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">プロセカゲーム内ID</label>
-                <input
-                  type="text"
-                  value={settings.userId}
-                  onChange={(e) => setSettings({ ...settings, userId: e.target.value })}
-                  placeholder="1000200030"
-                  className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-2.5 text-white font-mono text-xs focus:border-pink-500 focus:outline-none"
-                />
+              {/* SNSのリンク */}
+              <div className="space-y-3 pt-1">
+                <p className="text-xs font-bold text-slate-200">🔗 SNSのリンク（公開のときだけ、ほかの人に表示されます）</p>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {([
+                    ['twitterUrl', 'X（Twitter）', 'https://x.com/ユーザー名 または @ユーザー名'],
+                    ['youtubeUrl', 'YouTube', 'https://www.youtube.com/@チャンネル名'],
+                    ['otherUrl', 'その他のリンク', 'https://…'],
+                  ] as const).map(([key, label, placeholder]) => (
+                    <div key={key}>
+                      <label className="block text-xs font-semibold text-slate-300 mb-1">{label}</label>
+                      <input
+                        type="text"
+                        inputMode="url"
+                        value={settings[key]}
+                        maxLength={200}
+                        onChange={(e) => setSettings({ ...settings, [key]: e.target.value })}
+                        placeholder={placeholder}
+                        className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-2.5 text-white text-xs focus:border-pink-500 focus:outline-none"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* 公開設定 */}
+              <div className="space-y-3 pt-1">
+                <p className="text-xs font-bold text-slate-200">🕶️ 公開設定（ほかのプレイヤーから、どう見えるか）</p>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {PRIVACY_OPTIONS.map((opt) => (
+                    <label
+                      key={opt.value}
+                      className={`cursor-pointer rounded-2xl border p-4 space-y-1 transition ${
+                        settings.privacy === opt.value ? 'bg-pink-500/10 border-pink-400/60' : 'bg-slate-900/60 border-white/10 hover:bg-white/5'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2 text-xs font-bold text-white">
+                        <input
+                          type="radio"
+                          name="privacy"
+                          value={opt.value}
+                          checked={settings.privacy === opt.value}
+                          onChange={() => setSettings({ ...settings, privacy: opt.value })}
+                        />
+                        {opt.title}
+                      </span>
+                      <span className="block text-[10px] text-slate-400 leading-relaxed">{opt.desc}</span>
+                    </label>
+                  ))}
+                </div>
+
+                {settings.privacy === 'public' && (
+                  <label className="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer">
+                    <input type="checkbox" checked={settings.showGameId} onChange={(e) => setSettings({ ...settings, showGameId: e.target.checked })} />
+                    プロセカゲーム内IDも、ほかの人に表示する
+                  </label>
+                )}
+
+                {/* ほかの人からの見え方 */}
+                <div className="bg-slate-950 border border-white/10 rounded-2xl p-4 space-y-1">
+                  <p className="text-[10px] text-slate-500">ほかの人からは、こう見えます</p>
+                  {settings.privacy === 'private' ? (
+                    <p className="text-xs text-slate-400">🔒 検索には出ません（フォロー済みの人には、「非公開のプレイヤー」と表示）</p>
+                  ) : (
+                    <>
+                      <p className="text-sm font-bold text-white">
+                        {settings.privacy === 'anonymous' ? '匿名プレイヤー' : settings.userName || '（表示名）'}
+                        <span className="ml-2 text-cyan-400 font-mono text-xs">@{settings.customId || '（カスタムID）'}</span>
+                      </p>
+                      {settings.privacy === 'public' && settings.showGameId && settings.userId && (
+                        <p className="text-[10px] text-slate-400 font-mono">プロセカID: {settings.userId}</p>
+                      )}
+                      {settings.privacy === 'public' && (
+                        <PlayerLinks links={{ twitter: settings.twitterUrl, youtube: settings.youtubeUrl, other: settings.otherUrl }} />
+                      )}
+                    </>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
 
-          <div className="flex justify-end pt-2">
-            <button
-              type="submit"
-              disabled={saving}
-              className="bg-gradient-to-r from-pink-600 to-cyan-500 hover:from-pink-500 hover:to-cyan-400 text-white font-black py-3 px-8 rounded-xl transition shadow-lg shadow-pink-600/30 text-xs tracking-wider"
-            >
-              {saving ? '保存中...' : '設定を保存する'}
-            </button>
-          </div>
-        </form>
+            <div className="flex justify-end pt-2">
+              <button
+                type="submit"
+                disabled={saving}
+                className="bg-gradient-to-r from-pink-600 to-cyan-500 hover:from-pink-500 hover:to-cyan-400 text-white font-black py-3 px-8 rounded-xl transition shadow-lg shadow-pink-600/30 text-xs tracking-wider"
+              >
+                {saving ? '保存中...' : '設定を保存する'}
+              </button>
+            </div>
+          </form>
+        )}
 
         {/* 📱 iOSショートカット連携（ログイン中のみ） */}
         {settings.userEmail && <ShortcutSettings />}
@@ -306,12 +420,18 @@ export default function SettingsPage() {
             </h3>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {followingList.map((user, idx) => (
+              {followingList.map((user, idx) => user.hidden ? (
+                <div key={idx} className="bg-slate-900/60 p-4 rounded-2xl border border-white/5 text-xs text-slate-500">
+                  🔒 非公開のプレイヤー（プロフィールを、非公開にしています）
+                </div>
+              ) : (
                 <div key={idx} className="bg-slate-900/80 p-4 rounded-2xl border border-white/5 space-y-2">
                   <div className="flex justify-between items-start">
                     <div>
                       <div className="text-sm font-black text-white">{user.user_name}</div>
                       <div className="text-xs text-cyan-400 font-mono">@{user.custom_id}</div>
+                      {user.user_id && <div className="text-[10px] text-slate-400 font-mono">プロセカID: {user.user_id}</div>}
+                      <PlayerLinks links={user.links} />
                     </div>
                     <span className="text-[10px] bg-purple-500/20 text-purple-300 border border-purple-500/30 px-2 py-0.5 rounded-full font-bold">
                       {user.season_id || 'Season 1'}
@@ -342,7 +462,7 @@ export default function SettingsPage() {
           <h3 className="text-lg font-black text-cyan-400 flex items-center space-x-2">
             <span>🔍 プレイヤー検索 ＆ フォロー</span>
           </h3>
-          <p className="text-xs text-slate-400">ほかのプレイヤーのカスタムIDや名前で検索して、現在のランク状況を確認できます。</p>
+          <p className="text-xs text-slate-400">ほかのプレイヤーのカスタムIDや名前で検索して、現在のランク状況を確認できます。（匿名にしているプレイヤーは、カスタムIDを正確に入力したときだけ、見つかります）</p>
 
           <form onSubmit={handleSearch} className="flex gap-2">
             <input
@@ -369,7 +489,8 @@ export default function SettingsPage() {
                       <div className="text-sm font-bold text-white">
                         {user.user_name} <span className="text-cyan-400 font-mono text-xs">@{user.custom_id}</span>
                       </div>
-                      <div className="text-[10px] text-slate-400 font-mono">プロセカID: {user.userId || '未設定'}</div>
+                      {user.user_id && <div className="text-[10px] text-slate-400 font-mono">プロセカID: {user.user_id}</div>}
+                      <PlayerLinks links={user.links} />
                     </div>
                     <button
                       type="button"

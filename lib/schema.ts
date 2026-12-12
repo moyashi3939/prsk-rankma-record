@@ -1,5 +1,6 @@
 // lib/schema.ts
 import { query } from '@/lib/db';
+import { EXPECTED_JACKET_VARIANTS } from '@/lib/jacketVariants';
 
 // app_settings を「既に古い形で存在していても」必要なカラム・制約が揃うように整える。
 // CREATE TABLE IF NOT EXISTS は既存テーブルにカラムを足してくれないため、ALTER も併用する。
@@ -30,6 +31,14 @@ export function ensureAppSettings(): Promise<void> {
       await query(`ALTER TABLE app_settings ADD COLUMN IF NOT EXISTS current_season VARCHAR(50) DEFAULT 'Season 1'`);
       await query(`ALTER TABLE app_settings ADD COLUMN IF NOT EXISTS season_end_days INT DEFAULT 80`);
       await query(`ALTER TABLE app_settings ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`);
+
+      // プロフィールの、SNSのリンクと、公開設定
+      await query(`ALTER TABLE app_settings ADD COLUMN IF NOT EXISTS twitter_url VARCHAR(200)`);
+      await query(`ALTER TABLE app_settings ADD COLUMN IF NOT EXISTS youtube_url VARCHAR(200)`);
+      await query(`ALTER TABLE app_settings ADD COLUMN IF NOT EXISTS other_url VARCHAR(200)`);
+      // privacy: public（公開）/ anonymous（匿名）/ private（非公開）。すでにあるアカウントは、これまでどおり「公開」
+      await query(`ALTER TABLE app_settings ADD COLUMN IF NOT EXISTS privacy VARCHAR(20) DEFAULT 'public'`);
+      await query(`ALTER TABLE app_settings ADD COLUMN IF NOT EXISTS show_game_id BOOLEAN DEFAULT FALSE`);
 
       // ON CONFLICT (user_email) に必要な一意制約（NULL は重複OK）
       await query(`CREATE UNIQUE INDEX IF NOT EXISTS app_settings_user_email_uidx ON app_settings (user_email)`);
@@ -69,6 +78,9 @@ export function ensureOwnerColumns(): Promise<void> {
               ALTER TABLE matches ALTER COLUMN difficulty TYPE VARCHAR(20);
             ELSIF c.column_name = 'level' AND c.data_type = 'character varying' AND c.len IS NOT NULL AND c.len < 20 THEN
               ALTER TABLE matches ALTER COLUMN level TYPE VARCHAR(20);
+            ELSIF c.column_name = 'level' AND c.data_type IN ('integer', 'smallint', 'bigint', 'numeric') THEN
+              -- 難易度改定で、「25+」のようなレベルが加わったので、文字列にする
+              ALTER TABLE matches ALTER COLUMN level TYPE VARCHAR(20) USING level::text;
             ELSIF c.column_name = 'song_name' AND c.len IS NOT NULL AND c.len < 255 THEN
               ALTER TABLE matches ALTER COLUMN song_name TYPE VARCHAR(255);
             END IF;
@@ -123,6 +135,7 @@ export function ensureOwnerColumns(): Promise<void> {
 // 3. どちらもなければ、owner_id が空の旧データ（ユーザー別にする前のデータ）を引き継ぐ
 export async function adoptDataOnLogin(email: string, guestId?: string | null): Promise<void> {
   await ensureOwnerColumns();
+  await adoptLegacyProfile(email);
 
   const existing = await query(
     `SELECT 1 FROM rank_status WHERE owner_id = $1
@@ -148,6 +161,23 @@ export async function adoptDataOnLogin(email: string, guestId?: string | null): 
   );
   await query('UPDATE matches SET owner_id = $1 WHERE owner_id IS NULL', [email]);
   await query('UPDATE rank_status SET owner_id = $1 WHERE owner_id IS NULL', [email]);
+}
+
+// ログインがなかった時代の、プロフィール（user_email が空の行）を、最初にログインしたアカウントが引き継ぐ。
+// （すでに、このアカウントのプロフィールがあるときや、引き継げるものがないときは、何もしない）
+async function adoptLegacyProfile(email: string): Promise<void> {
+  await ensureAppSettings();
+  const mine = await query('SELECT 1 FROM app_settings WHERE user_email = $1 LIMIT 1', [email]);
+  if (mine.rows.length > 0) return;
+
+  const legacy = await query(
+    `SELECT id FROM app_settings
+     WHERE user_email IS NULL OR user_email = 'default_user'
+     ORDER BY updated_at DESC NULLS LAST, id DESC
+     LIMIT 1`
+  );
+  if (legacy.rows.length === 0) return;
+  await query('UPDATE app_settings SET user_email = $1 WHERE id = $2', [email, legacy.rows[0].id]);
 }
 
 // 曲ごとのジャケット（モザイクのhex と、確認用サムネイル）を保存するテーブル。
@@ -302,4 +332,29 @@ export function ensureFriendships(): Promise<void> {
     });
   }
   return friendshipsEnsured;
+}
+
+// 曲ごとの「ジャケットが何種類あるか」の設定（管理者画面で変える）
+let jacketSettingsEnsured: Promise<void> | null = null;
+
+export function ensureJacketSettings(): Promise<void> {
+  if (!jacketSettingsEnsured) {
+    jacketSettingsEnsured = (async () => {
+      await query(`
+        CREATE TABLE IF NOT EXISTS jacket_variant_settings (
+          song_name TEXT PRIMARY KEY,
+          expected INT NOT NULL DEFAULT 1,
+          updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+      `);
+      // 最初だけ、これまで決めていた曲（lib/jacketVariants.ts）の種類数を入れる。あとは、管理者画面で変えられる
+      for (const [name, n] of Object.entries(EXPECTED_JACKET_VARIANTS)) {
+        await query(`INSERT INTO jacket_variant_settings (song_name, expected) VALUES ($1, $2) ON CONFLICT (song_name) DO NOTHING`, [name, n]);
+      }
+    })().catch((err) => {
+      jacketSettingsEnsured = null;
+      throw err;
+    });
+  }
+  return jacketSettingsEnsured;
 }

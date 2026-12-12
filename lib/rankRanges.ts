@@ -1,4 +1,6 @@
 // lib/rankRanges.ts
+// ※ 難易度改定で、「25+」のようなレベルが加わったが、ここでは、「+」を無視した整数のレベル（25+ も 25）で判定する。
+//    （範囲の数字は、改定前の表記のまま。ゲームの新しい範囲が分かったら、書き換えてください）
 // ランクマッチで、ランクごとに出題される曲のレベルの範囲。
 // 曲・難易度を決めるときに、「いまのランクで出る曲か」を手がかりにする（lib/songMatch.ts）。
 //
@@ -12,6 +14,8 @@
 //
 // 範囲の外の曲が出ても、記録はできます（候補の並び順と、確認の注意に使うだけ）。
 // 「となりのランクの範囲」は、格差マッチング（上位・下位のランクの人との対戦）で出ることがあるため、別扱いにしています。
+
+import { baseLevel } from '@/lib/levels';
 
 export interface LevelRange {
   min: number;
@@ -55,8 +59,8 @@ export function rankRangeTier(
   level: string | number
 ): 0 | 1 | 2 | null {
   if (!rankName || !(rankName in RANK_SONG_RANGES)) return null;
-  const lv = Number(level);
-  if (!Number.isFinite(lv)) return null;
+  const lv = baseLevel(level);
+  if (lv === null) return null;
 
   if (chartInRange(RANK_SONG_RANGES[rankName], difficulty, lv)) return 0;
 

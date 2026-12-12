@@ -2,6 +2,7 @@
 // 対戦記録の分析（集計）。画面（app/analytics/page.tsx）が、フィルタを変えるたびに、ここで計算し直す。
 // サーバーからは、対戦1件ごとの、小さなデータ（AMatch）だけを受け取る。
 import { deriveMatchFlags } from '@/lib/matchCalc';
+import { parseLevel } from '@/lib/levels';
 
 export interface Judge {
   perf: number;
@@ -15,7 +16,7 @@ export interface AMatch {
   id: number;
   songName: string;
   difficulty: string;
-  level: number | null;
+  level: number | null; // 「+」は 0.5（25+ → 25.5）
   outcome: 'W' | 'L' | 'D'; // 勝ち・負け・引き分け（両者APの引き分けは、ランクの上では勝ち扱いなので W）
   ap: boolean; // 自分が ALL PERFECT
   fc: boolean; // 自分が FULL COMBO（APは除く）
@@ -38,14 +39,14 @@ export function toAMatch(row: any): AMatch {
   const opp: Judge = { perf: n(row.opp_perf), great: n(row.opp_great), good: n(row.opp_good), bad: n(row.opp_bad), miss: n(row.opp_miss) };
   const result = String(row.result ?? '');
   const flags = deriveMatchFlags(my);
-  const level = parseInt(String(row.level ?? ''), 10);
+  const level = parseLevel(row.level); // 「25+」は 25.5 として数える
   const created = row.created_at ? new Date(row.created_at).getTime() : NaN;
 
   return {
     id: row.id,
     songName: String(row.song_name ?? ''),
     difficulty: String(row.difficulty ?? ''),
-    level: Number.isFinite(level) ? level : null,
+    level,
     outcome: result.includes('WIN') ? 'W' : result === 'LOSE' ? 'L' : 'D',
     ap: flags.isAP,
     fc: flags.isFC,
@@ -153,11 +154,12 @@ function toGroup(key: string, label: string, ms: AMatch[]): Group {
   return { key, label, total: s.total, wins: s.wins, winRate: s.winRate, accuracy: s.accuracy, apRate: s.apRate };
 }
 
+// レベル帯（「+」のレベルは、0.5 として数える：25+ は 25.5）
 const LEVEL_BUCKETS: { key: string; label: string; test: (lv: number) => boolean }[] = [
-  { key: 'lv-24', label: 'Lv.24以下', test: (lv) => lv <= 24 },
-  { key: 'lv-25', label: 'Lv.25〜26', test: (lv) => lv >= 25 && lv <= 26 },
-  { key: 'lv-27', label: 'Lv.27〜28', test: (lv) => lv >= 27 && lv <= 28 },
-  { key: 'lv-29', label: 'Lv.29〜30', test: (lv) => lv >= 29 && lv <= 30 },
+  { key: 'lv-24', label: 'Lv.24+以下', test: (lv) => lv < 25 },
+  { key: 'lv-25', label: 'Lv.25〜26+', test: (lv) => lv >= 25 && lv < 27 },
+  { key: 'lv-27', label: 'Lv.27〜28+', test: (lv) => lv >= 27 && lv < 29 },
+  { key: 'lv-29', label: 'Lv.29〜30+', test: (lv) => lv >= 29 && lv < 31 },
   { key: 'lv-31', label: 'Lv.31以上', test: (lv) => lv >= 31 },
 ];
 

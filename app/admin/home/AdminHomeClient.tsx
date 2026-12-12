@@ -151,6 +151,9 @@ export default function AdminHomePage() {
             <Link href="/admin/logs" className="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold px-4 py-2 rounded-xl text-xs transition">
               📜 サーバーログへ
             </Link>
+            <Link href="/admin/levels" className="bg-white/10 hover:bg-white/20 text-white font-bold px-4 py-2 rounded-xl text-xs transition">
+              📈 難易度改定へ
+            </Link>
             <Link href="/settings" className="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold px-4 py-2 rounded-xl text-xs transition">
               ⚙️ ユーザー設定へ
             </Link>

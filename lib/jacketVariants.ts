@@ -17,11 +17,14 @@ export const EXPECTED_JACKET_VARIANTS: Record<string, number> = {
   花に風: 2,
 };
 
+// ※ ここは、「最初の設定」です。いまの設定は、管理者画面（ジャケット管理）で、曲ごとに変えられます（DBに保存されます）。
 // 1曲に、ユーザーの記録から自動で覚えるジャケットの、最大の数（管理者は、これより多く登録できる）
 export const MAX_JACKET_VARIANTS = 5;
 export const MAX_JACKET_VARIANTS_ADMIN = 10;
 
-const normalize = (s: string) => s.normalize('NFKC').replace(/\s+/g, '').toLowerCase();
+// 曲名の表記のゆれ（全角・半角、スペース、大文字・小文字）を、そろえる
+export const normalizeSongName = (s: string) => s.normalize('NFKC').replace(/\s+/g, '').toLowerCase();
+const normalize = normalizeSongName;
 
 const NORMALIZED = new Map(Object.entries(EXPECTED_JACKET_VARIANTS).map(([name, n]) => [normalize(name), n]));
 

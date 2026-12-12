@@ -1,3 +1,4 @@
+import { normalizeLevelText } from '@/lib/levels';
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
 import { requireAdmin } from '@/lib/admin';
@@ -27,7 +28,8 @@ export async function POST(request: Request) {
     }
 
     for (const diff of difficulties) {
-      const { name, level, notes } = diff;
+      const { name, level: rawLevel, notes } = diff;
+      const level = rawLevel ? normalizeLevelText(rawLevel) ?? String(rawLevel).trim() : rawLevel; // 「25＋」→「25+」
       if (level && notes) {
         const totalNotes = parseInt(notes, 10);
         if (!isNaN(totalNotes) && totalNotes > 0) {

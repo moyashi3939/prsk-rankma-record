@@ -206,6 +206,27 @@ export default function AdminJacketsPage() {
     }
   };
 
+  // この曲の、ジャケットが何種類あるか（バージョンで変わる曲は、2以上）を、保存する
+  const handleSetExpected = async (songName: string, expected: number) => {
+    if (expected < 1 || expected > 10) return;
+    try {
+      const res = await fetch('/api/admin/jackets', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ songName, expected }),
+      });
+      if (!res.ok) {
+        setMessage(`❌ 種類数を保存できませんでした（${res.status}）`);
+        return;
+      }
+      setMessage(`✅ 「${songName}」のジャケットは、${expected} 種類として、設定しました`);
+      await fetchRows();
+    } catch (err) {
+      console.error(err);
+      setMessage('❌ 保存中にエラーが発生しました。');
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#080910] text-white p-8 space-y-8">
       <div className="max-w-4xl mx-auto space-y-6">
@@ -233,6 +254,9 @@ export default function AdminJacketsPage() {
             >
               📜 サーバーログへ
             </Link>
+            <Link href="/admin/levels" className="bg-white/10 hover:bg-white/20 text-white font-bold px-4 py-2 rounded-xl text-xs transition">
+              📈 難易度改定へ
+            </Link>
           </div>
         </div>
 
@@ -259,10 +283,37 @@ export default function AdminJacketsPage() {
                 {selected ? selected : <span className="text-slate-500 font-normal">一覧から曲を選んでください</span>}
               </div>
               {selectedRow && (
-                <p className={`text-[10px] ${selectedRow.jackets.length < selectedRow.expected ? 'text-amber-400' : 'text-emerald-400'}`}>
-                  登録済み {selectedRow.jackets.length} 種類 / あるはずの種類 {selectedRow.expected}
-                  {selectedRow.expected > 1 && '（ジャケットが複数ある曲です）'}
-                </p>
+                <div className="space-y-2 bg-black/30 border border-white/10 rounded-xl p-3">
+                  <p className={`text-[11px] font-bold ${selectedRow.jackets.length < selectedRow.expected ? 'text-amber-400' : 'text-emerald-400'}`}>
+                    登録済み {selectedRow.jackets.length} 種類 / この曲のジャケットの種類数 {selectedRow.expected}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[11px] text-slate-300">この曲のジャケットは、全部で</span>
+                    <button
+                      type="button"
+                      onClick={() => handleSetExpected(selectedRow.songName, selectedRow.expected - 1)}
+                      disabled={selectedRow.expected <= 1}
+                      className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 disabled:opacity-30 font-black"
+                      aria-label="種類を減らす"
+                    >
+                      −
+                    </button>
+                    <span className="w-8 text-center font-mono font-black text-white">{selectedRow.expected}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleSetExpected(selectedRow.songName, selectedRow.expected + 1)}
+                      disabled={selectedRow.expected >= 10}
+                      className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 disabled:opacity-30 font-black"
+                      aria-label="種類を増やす"
+                    >
+                      ＋
+                    </button>
+                    <span className="text-[11px] text-slate-300">種類</span>
+                  </div>
+                  <p className="text-[10px] text-slate-500">
+                    バージョンなどでジャケットが変わる曲は、2以上にします。ふつうの曲は、1です。種類が足りない曲は、一覧の「登録が足りない曲だけ」で、まとめて見つけられます。
+                  </p>
+                </div>
               )}
             </div>
 

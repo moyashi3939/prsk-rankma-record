@@ -16,6 +16,7 @@ import { calcMatch } from '@/lib/matchCalc';
 import { bonusDelta } from '@/lib/rank';
 import { toast, toastAfterReload } from '@/lib/toast';
 import { autoRegisterBlockers, buildMatchPayload } from '@/lib/autoRegister';
+import PreviewImage from '@/components/PreviewImage';
 import { compareDifficulty, SELECTABLE_DIFFICULTIES } from '@/lib/difficulty';
 import { rankRangeTier } from '@/lib/rankRanges';
 import { classifyDifficultyByColor, identifySong, isUsableRingColor, type DifficultyColor } from '@/lib/songMatch';
@@ -660,7 +661,7 @@ export default function RecordModal({ isOpen, onClose, onSubmit, rankName, autoI
 
   return (
     <div className="fixed inset-0 bg-[#080910]/85 backdrop-blur-xl z-50 flex items-center justify-center p-4 overflow-y-auto">
-      <div className="glass-panel border border-white/15 rounded-3xl p-6 md:p-8 max-w-2xl w-full shadow-2xl space-y-6 neon-glow-pink my-auto max-h-[90vh] overflow-y-auto">
+      <div className="glass-panel border border-white/15 rounded-3xl p-6 md:p-8 max-w-3xl w-full shadow-2xl space-y-6 neon-glow-pink my-auto max-h-[90vh] overflow-y-auto">
         <div className="flex justify-between items-start md:items-center gap-3 border-b border-white/10 pb-4 sticky top-0 bg-[#080910]/90 backdrop-blur-md z-10 -mx-6 -mt-6 p-4 md:-mx-8 md:-mt-8 md:p-8">
           <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-4 min-w-0">
             <h3 className="text-base md:text-xl font-black text-white flex items-center space-x-2">
@@ -733,12 +734,7 @@ export default function RecordModal({ isOpen, onClose, onSubmit, rankName, autoI
               disabled={ocrLoading}
               className="block w-full text-xs text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-pink-600 file:text-white hover:file:bg-pink-500 cursor-pointer disabled:opacity-50"
             />
-            {previewUrl && (
-              <div className="flex items-center gap-3 pt-1">
-                <img src={previewUrl} alt="プレビュー" className="w-24 h-12 object-cover rounded-lg border border-white/10" />
-                <span className="text-[10px] text-slate-400">画像読み込み完了</span>
-              </div>
-            )}
+            {previewUrl && <PreviewImage src={previewUrl} caption="画像読み込み完了（タップで拡大して、数字を確認できます）" />}
           </div>
         ) : (
           <div className="bg-cyan-950/10 border border-cyan-500/30 p-4 rounded-2xl space-y-3">
@@ -759,12 +755,7 @@ export default function RecordModal({ isOpen, onClose, onSubmit, rankName, autoI
               disabled={ocrLoading}
               className="block w-full text-xs text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-cyan-600 file:text-white hover:file:bg-cyan-500 cursor-pointer disabled:opacity-50"
             />
-            {previewUrl && (
-              <div className="flex items-center gap-3 pt-1">
-                <img src={previewUrl} alt="現在処理中のプレビュー" className="w-24 h-12 object-cover rounded-lg border border-cyan-500/40" />
-                <span className="text-[10px] text-cyan-300 font-semibold">現在確認中の画像（内容を確認して「保存して次へ」を押してください）</span>
-              </div>
-            )}
+            {previewUrl && <PreviewImage src={previewUrl} caption={`確認中：${batchCurrentIndex + 1} / ${batchResults.length} 枚目`} />}
           </div>
         )}
 

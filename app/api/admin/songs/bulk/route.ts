@@ -1,4 +1,5 @@
 // app/api/admin/songs/bulk/route.ts
+import { normalizeLevelText } from '@/lib/levels';
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
 import { requireAdmin } from '@/lib/admin';
@@ -31,7 +32,8 @@ export async function POST(request: Request) {
     for (const song of songs) {
       const songName = (song.songName || song.title || '').trim();
       const difficulty = (song.difficulty || '').trim();
-      const level = String(song.level || '').trim();
+      const rawLevel = String(song.level || '').trim();
+      const level = normalizeLevelText(rawLevel) ?? rawLevel; // 「25＋」→「25+」のように、表記をそろえる
       const totalNotes = parseInt(song.notes || song.total_notes, 10) || 0;
 
       if (!songName || !difficulty || !level) continue;
