@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { parseCsv } from '@/lib/csv';
 import { ALL_DIFFICULTIES, isKnownDifficulty } from '@/lib/difficulty';
+import { normalizeLevelText } from '@/lib/levels';
 
 export default function AdminSongsPage() {
   const [songs, setSongs] = useState<any[]>([]);
@@ -60,13 +61,14 @@ export default function AdminSongsPage() {
   // 各欄の条件にすべて当てはまる曲だけを表示する
   const filteredSongs = useMemo(() => {
     const name = fName.trim().toLowerCase();
-    const level = fLevel.trim();
+    const levelInput = fLevel.trim();
+    const level = levelInput ? normalizeLevelText(levelInput) : null;
     const notes = fNotes.trim();
     return songs.filter(
       (s: any) =>
         (!name || String(s.song_name).toLowerCase().includes(name)) &&
         (!fDifficulty || s.difficulty === fDifficulty) &&
-        (!level || String(s.level) === level) &&
+        (!levelInput || (level !== null && normalizeLevelText(s.level) === level)) &&
         (!notes || String(s.total_notes).includes(notes))
     );
   }, [songs, fName, fDifficulty, fLevel, fNotes]);
@@ -511,10 +513,10 @@ export default function AdminSongsPage() {
                   </th>
                   <th className="pb-3 pr-2 font-normal">
                     <input
-                      type="number"
+                      type="text"
                       value={fLevel}
                       onChange={(e) => setFLevel(e.target.value)}
-                      placeholder="レベル"
+                      placeholder="レベル（例: 29+）"
                       className="w-full bg-slate-900 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-cyan-500"
                     />
                   </th>
