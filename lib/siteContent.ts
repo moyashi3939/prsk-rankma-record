@@ -30,7 +30,7 @@ export interface UpdateEntry {
 export const UPDATES: UpdateEntry[] = [
   {
     date: '2026-12-14',
-    version: 'v0.2.0',
+    version: 'v1.6.0',
     title: 'フォロー機能と対戦履歴を更新',
     items: [
       'フォロー中のプレイヤーのプロフィール・対戦履歴・分析を確認できるようになりました。',
@@ -41,7 +41,7 @@ export const UPDATES: UpdateEntry[] = [
   },
   {
     date: '2026-12-12',
-    version: 'v0.1.0',
+    version: 'v1.5.0',
     title: '対戦結果・難易度改定・プロフィールを更新',
     items: [
       'スコアが同点のときはPERFECT数を比べ、多いほうを勝ち、少ないほうを負けにしました。PERFECT数も同じならDRAWになります。',
@@ -52,6 +52,7 @@ export const UPDATES: UpdateEntry[] = [
   },
   {
     date: '2026-11-12',
+    version: 'v1.4.0',
     title: '分析の更新',
     items: [
       '分析の項目を増やしました。',
@@ -60,6 +61,7 @@ export const UPDATES: UpdateEntry[] = [
   },
   {
     date: '2026-11-1',
+    version: 'v1.3.0',
     title: 'iOSショートカットを修正しました。',
     items: [
       'ボタン一つで作れるようにしました。',
@@ -68,6 +70,7 @@ export const UPDATES: UpdateEntry[] = [
   },
   {
     date: '2026-10-30',
+    version: 'v1.2.1',
     title: '画像解析の一部不具合を修正しました。',
     items: [
       '相手のBADが0なのに、9と表示される不具合を修正しました。',
@@ -76,6 +79,7 @@ export const UPDATES: UpdateEntry[] = [
   },
   {
     date: '2026-10-27',
+    version: 'v1.2.0',
     title: '一部不具合を修正しました。',
     items: [
       'マスター帯でボーナスの表示がない不具合を修正しました。',
@@ -88,6 +92,7 @@ export const UPDATES: UpdateEntry[] = [
   },
   {
     date: '2026-10-27',
+    version: 'v1.1.0',
     title: 'モバイルに対応と一部不具合を修正 しました。',
     items: [
       '画面の下のメニューを追加しました。 これまで、画面が狭いとき、ヘッダーのメニュー(履歴・分析・設定)が隠れていて、ホーム以外に移動できませんでした。いまは、「ホーム・履歴・＋記録・分析・設定」の5つが、画面の下に出ます。中央の丸い「＋」から、対戦を記録できます。',
@@ -97,6 +102,7 @@ export const UPDATES: UpdateEntry[] = [
   },
   {
     date: '2026-10-21',
+    version: 'v1.0.0',
     title: 'リザルト画像から、曲を自動で判別できるようになりました',
     items: [
       'リザルト画像のジャケットと、判定の合計ノーツ数から、曲名・難易度・レベルを自動で入力します。',
@@ -106,6 +112,7 @@ export const UPDATES: UpdateEntry[] = [
   },
   {
     date: '2026-10-21',
+    version: 'v1.0.0',
     title: '最初のランクを指定して始められるようになりました',
     items: [
       '判定マッチからだけでなく、いまのランク・クラス・粒を指定して、途中から記録を始められます。',
@@ -114,6 +121,7 @@ export const UPDATES: UpdateEntry[] = [
   },
   {
     date: '2026-10-21',
+    version: 'v1.0.0',
     title: 'iOSショートカットから、スクショを送れるようになりました',
     items: [
       'Googleアカウントでログインしていると、設定画面で、自分専用のトークンを発行できます。',
@@ -122,11 +130,13 @@ export const UPDATES: UpdateEntry[] = [
   },
   {
     date: '2026-10-21',
+    version: 'v1.0.0',
     title: 'リザルト画像の読み取りを、端末の中で行うようになりました',
     items: ['画像はブラウザの中で読み取られ、外部のサービスには送られません。'],
   },
   {
     date: '2026-10-21',
+    version: 'v1.0.0',
     title: '対戦記録が、ユーザーごとに分かれました',
     items: ['戦績・ランク・分析が、ログインしているアカウントごと（未ログインの場合は、その端末ごと）に管理されます。'],
   },
