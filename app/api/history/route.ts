@@ -12,7 +12,14 @@ export async function GET() {
     const owner = await getOwnerId();
 
     // 自分の対戦履歴だけを新しい順に取得
-    const result = await query('SELECT * FROM matches WHERE owner_id = $1 ORDER BY id DESC', [owner]);
+    const result = await query(
+      `SELECT id, song_name, difficulty, level, is_opponent_higher,
+              my_perf, my_great, my_good, my_bad, my_miss,
+              opp_perf, opp_great, opp_good, opp_bad, opp_miss,
+              my_score, opp_score, result, season_id, created_at
+       FROM matches WHERE owner_id = $1 ORDER BY id DESC`,
+      [owner]
+    );
     return NextResponse.json(result.rows);
   } catch (error) {
     console.error('対戦履歴取得エラー:', error);

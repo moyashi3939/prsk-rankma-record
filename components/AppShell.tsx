@@ -32,7 +32,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const savedAny = useRef(false);
 
   useEffect(() => {
-    const title = PAGE_TITLES[pathname] ?? (pathname.startsWith('/admin/') ? '管理者画面' : 'ランクマレコード');
+    const title = PAGE_TITLES[pathname] ?? (pathname.startsWith('/admin/') ? '管理者画面' : pathname.startsWith('/players/') ? 'プレイヤープロフィール' : 'ランクマレコード');
     document.title = title === 'ランクマレコード | プロセカ ランクマッチ記録' ? title : `${title} | ランクマレコード`;
   }, [pathname]);
 

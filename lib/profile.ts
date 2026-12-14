@@ -13,12 +13,12 @@ export const PRIVACY_OPTIONS: { value: Privacy; title: string; desc: string }[] 
   {
     value: 'public',
     title: '公開',
-    desc: '名前・SNSのリンク・ランクを、ほかのプレイヤーに見せます。名前やIDで、検索されます。',
+    desc: '名前・SNSのリンク・ランクを、ほかのプレイヤーに見せます。フォロー中の人は、プロフィール・対戦履歴・分析も見られます。',
   },
   {
     value: 'anonymous',
     title: '匿名',
-    desc: '名前は「匿名プレイヤー」と表示され、SNSのリンクは見えません。ランクだけ見えます。カスタムIDを、正確に入力した人だけが、見つけられます。',
+    desc: '名前・SNSのリンク・ゲーム内IDは表示せず、匿名プレイヤーとして表示します。フォロー中の人は対戦履歴・分析も見られます。カスタムIDを正確に入力した人だけが見つけられます。',
   },
   {
     value: 'private',

@@ -451,6 +451,11 @@ export default function SettingsPage() {
                       <span className="font-mono text-cyan-300 font-bold">💎 {user.grains || 0} 粒</span>
                     </div>
                   </div>
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <Link href={`/players/${encodeURIComponent(user.custom_id)}`} className="text-[11px] font-bold text-cyan-200 border border-cyan-500/30 hover:bg-cyan-500/10 px-3 py-1.5 rounded-lg">プロフィール</Link>
+                    <Link href={`/players/${encodeURIComponent(user.custom_id)}/history`} className="text-[11px] font-bold text-cyan-200 border border-cyan-500/30 hover:bg-cyan-500/10 px-3 py-1.5 rounded-lg">対戦履歴</Link>
+                    <Link href={`/players/${encodeURIComponent(user.custom_id)}/analytics`} className="text-[11px] font-bold text-pink-200 border border-pink-500/30 hover:bg-pink-500/10 px-3 py-1.5 rounded-lg">分析</Link>
+                  </div>
                 </div>
               ))}
             </div>
