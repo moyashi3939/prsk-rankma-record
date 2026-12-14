@@ -20,6 +20,11 @@ export default function UpdatesPage() {
                   </span>
                 )}
                 <time className="text-[11px] text-slate-400 font-mono">{u.date}</time>
+                {u.version && (
+                  <span className="text-[10px] text-cyan-300 border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 rounded-full font-mono">
+                    {u.version}
+                  </span>
+                )}
               </div>
               <h3 className="text-sm font-bold text-white">{u.title}</h3>
               {u.items.length > 0 && (

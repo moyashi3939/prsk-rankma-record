@@ -22,6 +22,7 @@ export const FOOTER_NOTE = '個人が運営する非公式のファンツール�
 // ============================================================
 export interface UpdateEntry {
   date: string;
+  version?: string;
   title: string;
   items: string[]; // 箇条書きの内容
 }
@@ -29,6 +30,7 @@ export interface UpdateEntry {
 export const UPDATES: UpdateEntry[] = [
   {
     date: '2026-12-14',
+    version: 'v0.2.0',
     title: 'フォロー機能と対戦履歴を更新',
     items: [
       'フォロー中のプレイヤーのプロフィール・対戦履歴・分析を確認できるようになりました。',
@@ -39,6 +41,7 @@ export const UPDATES: UpdateEntry[] = [
   },
   {
     date: '2026-12-12',
+    version: 'v0.1.0',
     title: '対戦結果・難易度改定・プロフィールを更新',
     items: [
       'スコアが同点のときはPERFECT数を比べ、多いほうを勝ち、少ないほうを負けにしました。PERFECT数も同じならDRAWになります。',
