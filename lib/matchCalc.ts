@@ -4,15 +4,17 @@
 
 export interface MatchCalcInput {
   totalNotes: number; // その曲の総ノーツ数（曲が分かっているとき）。0 のときは、自分の判定の合計を使う
-  myPerfect: number; // 0 のときは「総ノーツ数 − 他の判定」で求める
+  myPerfect: number; // DBの総ノーツ数がないときだけ使うPERFECT数のフォールバック
   myGreat: number;
   myGood: number;
   myBad: number;
   myMiss: number;
+  myCombo?: number | null;
   oppGreat: number;
   oppGood: number;
   oppBad: number;
   oppMiss: number;
+  oppCombo?: number | null;
 }
 
 export interface MatchCalcResult {
@@ -21,6 +23,9 @@ export interface MatchCalcResult {
   oppPerf: number;
   myScore: number;
   oppScore: number;
+  myRemainingLife: number;
+  oppRemainingLife: number;
+  tieBreakMissingCombo: boolean;
   myIsAP: boolean;
   myIsFC: boolean;
   isLifeZero: boolean;
@@ -42,12 +47,19 @@ export function calcMatch(input: MatchCalcInput): MatchCalcResult {
 
   const totalNotes = input.totalNotes > 0 ? input.totalNotes : myPerfect + myGreat + myGood + myBad + myMiss;
 
-  const myPerf = myPerfect > 0 ? myPerfect : Math.max(0, totalNotes - (myGreat + myGood + myBad + myMiss));
+  // 譜面が確定してDBの総ノーツ数がある場合は、PERFECTを判定数の差から求める。
+  // 画像から読んだPERFECTは、曲が未確定のときだけフォールバックに使う。
+  const myPerf = input.totalNotes > 0
+    ? Math.max(0, totalNotes - (myGreat + myGood + myBad + myMiss))
+    : myPerfect > 0 ? myPerfect : Math.max(0, totalNotes - (myGreat + myGood + myBad + myMiss));
   const oppPerf = Math.max(0, totalNotes - (oppGreat + oppGood + oppBad + oppMiss));
 
   const score = (perf: number, great: number, good: number) => perf * 3 + great * 2 + good * 1;
   const myScore = score(myPerf, myGreat, myGood);
   const oppScore = score(oppPerf, oppGreat, oppGood);
+  const life = (bad: number, miss: number) => Math.max(0, 1000 - (miss * 80 + bad * 50));
+  const myRemainingLife = life(myBad, myMiss);
+  const oppRemainingLife = life(oppBad, oppMiss);
 
   const { isAP: myIsAP, isFC: myIsFC, isLifeZero } = deriveMatchFlags({
     perf: myPerf,
@@ -59,17 +71,26 @@ export function calcMatch(input: MatchCalcInput): MatchCalcResult {
   const oppIsAP = oppGreat === 0 && oppGood === 0 && oppBad === 0 && oppMiss === 0 && oppPerf > 0;
 
   let result: 'WIN' | 'LOSE' | 'DRAW' = 'DRAW';
+  const tieBreakMissingCombo = myScore === oppScore && myPerf === oppPerf
+    && (input.myCombo == null || input.oppCombo == null);
   if (myScore > oppScore) result = 'WIN';
   else if (myScore < oppScore) result = 'LOSE';
   else if (myPerf > oppPerf) result = 'WIN';
   else if (myPerf < oppPerf) result = 'LOSE';
+  else if (!tieBreakMissingCombo && input.myCombo! > input.oppCombo!) result = 'WIN';
+  else if (!tieBreakMissingCombo && input.myCombo! < input.oppCombo!) result = 'LOSE';
+  else if (!tieBreakMissingCombo && myRemainingLife > oppRemainingLife) result = 'WIN';
+  else if (!tieBreakMissingCombo && myRemainingLife < oppRemainingLife) result = 'LOSE';
 
-  const isBothAP = result === 'DRAW' && myIsAP && oppIsAP;
+  const isBothAP = result === 'DRAW' && !tieBreakMissingCombo && myIsAP && oppIsAP;
 
-  return { totalNotes, myPerf, oppPerf, myScore, oppScore, myIsAP, myIsFC, isLifeZero, isBothAP, result };
+  return {
+    totalNotes, myPerf, oppPerf, myScore, oppScore, myRemainingLife, oppRemainingLife,
+    tieBreakMissingCombo, myIsAP, myIsFC, isLifeZero, isBothAP, result,
+  };
 }
 
-// 引き分けでも、お互いにAPなら「勝ち扱い」にする（ランクの粒の計算用）
-export function actualResultOf(result: string, isBothAP: boolean): string {
-  return result === 'DRAW' && isBothAP ? 'WIN (AP DRAW)' : result;
+// 勝敗の表示・保存では、同点条件をすべて比較した結果をそのまま使う。
+export function actualResultOf(result: string): string {
+  return result;
 }

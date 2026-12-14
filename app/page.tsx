@@ -147,7 +147,7 @@ export default function Home() {
         if (r.isPlacementCompleted && r.rankName === '判定マッチ') setShowPlacementModal(true);
       }
 
-      // 保存された勝敗（引き分けでも両者APなら「勝ち扱い」で保存される）
+      // 保存された勝敗（全ての同点条件が同じならDRAW）
       const saved: string = json.match?.result ?? recordData.result ?? '';
       setStats((prev) => ({
         wins: prev.wins + (saved.includes('WIN') ? 1 : 0),

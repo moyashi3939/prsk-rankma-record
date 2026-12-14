@@ -5,7 +5,7 @@ import { ensureOwnerColumns } from '@/lib/schema';
 import { getOwnerId } from '@/lib/session';
 import { recordMatchForOwner } from '@/lib/recordMatch';
 import { baselineFromRow, formatRankStatus, replay, revertLegacy, stateFromRow } from '@/lib/rank';
-import { deriveMatchFlags } from '@/lib/matchCalc';
+import { calcMatch, deriveMatchFlags } from '@/lib/matchCalc';
 
 // 対戦レコードの保存（記録の保存と、ランク・粒の更新を、サーバーで1回にまとめて行う）
 // 勝敗・スコア・ランクの計算は、サーバー側（lib/matchCalc.ts / lib/rank.ts）で行う。
@@ -20,6 +20,7 @@ export async function POST(request: Request) {
     }
 
     const int = (v: unknown) => Math.max(0, parseInt(String(v ?? ''), 10) || 0);
+    const optionalInt = (v: unknown) => v == null || v === '' ? null : int(v);
 
     // 総ノーツ数とレベルは、登録されている曲から取る
     // （総ノーツ数は、なければ自分の判定の合計になる。レベルは、画面から送られた値が食い違っていても、登録されている曲のレベルを正とする）
@@ -29,6 +30,21 @@ export async function POST(request: Request) {
     ]);
     const totalNotes = song.rows.length > 0 ? Number(song.rows[0].total_notes) || 0 : 0;
     const savedLevel = song.rows.length > 0 && song.rows[0].level != null ? String(song.rows[0].level) : String(level ?? '');
+    const myPerfect = int(body.myPerfect);
+    const myGreat = int(body.myGreat);
+    const myGood = int(body.myGood);
+    const myBad = int(body.myBad);
+    const myMiss = int(body.myMiss);
+    const oppGreat = int(body.oppGreat);
+    const oppGood = int(body.oppGood);
+    const oppBad = int(body.oppBad);
+    const oppMiss = int(body.oppMiss);
+    const myCombo = optionalInt(body.myCombo);
+    const oppCombo = optionalInt(body.oppCombo);
+    const preview = calcMatch({ totalNotes, myPerfect, myGreat, myGood, myBad, myMiss, myCombo, oppGreat, oppGood, oppBad, oppMiss, oppCombo });
+    if (preview.tieBreakMissingCombo) {
+      return NextResponse.json({ error: 'スコアとPERFECT数が同じため、両者の最大コンボ数が必要です' }, { status: 400 });
+    }
 
     const owner = await getOwnerId();
     const saved = await recordMatchForOwner(owner, {
@@ -38,17 +54,19 @@ export async function POST(request: Request) {
       totalNotes,
       isOpponentHigher: !!isOpponentHigher,
       my: {
-        perfect: int(body.myPerfect),
-        great: int(body.myGreat),
-        good: int(body.myGood),
-        bad: int(body.myBad),
-        miss: int(body.myMiss),
+        perfect: myPerfect,
+        great: myGreat,
+        good: myGood,
+        bad: myBad,
+        miss: myMiss,
+        combo: myCombo,
       },
       opp: {
-        great: int(body.oppGreat),
-        good: int(body.oppGood),
-        bad: int(body.oppBad),
-        miss: int(body.oppMiss),
+        great: oppGreat,
+        good: oppGood,
+        bad: oppBad,
+        miss: oppMiss,
+        combo: oppCombo,
       },
     });
 

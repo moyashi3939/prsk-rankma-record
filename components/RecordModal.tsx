@@ -47,10 +47,12 @@ const initialFormState = {
   myGood: '',
   myBad: '',
   myMiss: '',
+  myCombo: '',
   oppGreat: '',
   oppGood: '',
   oppBad: '',
   oppMiss: '',
+  oppCombo: '',
 };
 
 export default function RecordModal({ isOpen, onClose, onSubmit, rankName, autoImport }: RecordModalProps) {
@@ -212,10 +214,12 @@ export default function RecordModal({ isOpen, onClose, onSubmit, rankName, autoI
       myGood: str(m.good, base.myGood),
       myBad: str(m.bad, base.myBad),
       myMiss: str(m.miss, base.myMiss),
+      myCombo: str(m.combo, base.myCombo),
       oppGreat: str(o.great, base.oppGreat),
       oppGood: str(o.good, base.oppGood),
       oppBad: str(o.bad, base.oppBad),
       oppMiss: str(o.miss, base.oppMiss),
+      oppCombo: str(o.combo, base.oppCombo),
     };
 
     const notes: string[] = [];
@@ -241,6 +245,7 @@ export default function RecordModal({ isOpen, onClose, onSubmit, rankName, autoI
       form.songNameInput = id.chart.song_name;
       form.difficulty = id.chart.difficulty;
       form.level = String(id.chart.level);
+      form.myPerfect = String(Math.max(0, Number(id.chart.total_notes) - (Number(m.great ?? 0) + Number(m.good ?? 0) + Number(m.bad ?? 0) + Number(m.miss ?? 0))));
     } else if (id.songName) {
       form.songNameInput = id.songName;
     }
@@ -569,15 +574,19 @@ export default function RecordModal({ isOpen, onClose, onSubmit, rankName, autoI
     // スコア・勝敗・AP/FC などの計算（lib/matchCalc.ts。サーバーの自動登録と同じ計算）
     const calc = calcMatch({
       totalNotes: currentSongData ? Number(currentSongData.total_notes) : 0,
-      myPerfect: parseInt(matchForm.myPerfect) || 0,
+      myPerfect: currentSongData
+        ? Math.max(0, Number(currentSongData.total_notes) - ((parseInt(matchForm.myGreat) || 0) + (parseInt(matchForm.myGood) || 0) + (parseInt(matchForm.myBad) || 0) + (parseInt(matchForm.myMiss) || 0)))
+        : parseInt(matchForm.myPerfect) || 0,
       myGreat: parseInt(matchForm.myGreat) || 0,
       myGood: parseInt(matchForm.myGood) || 0,
       myBad: parseInt(matchForm.myBad) || 0,
       myMiss: parseInt(matchForm.myMiss) || 0,
+      myCombo: matchForm.myCombo.trim() === '' ? null : Math.max(0, parseInt(matchForm.myCombo) || 0),
       oppGreat: parseInt(matchForm.oppGreat) || 0,
       oppGood: parseInt(matchForm.oppGood) || 0,
       oppBad: parseInt(matchForm.oppBad) || 0,
       oppMiss: parseInt(matchForm.oppMiss) || 0,
+      oppCombo: matchForm.oppCombo.trim() === '' ? null : Math.max(0, parseInt(matchForm.oppCombo) || 0),
     });
 
     onSubmit({
@@ -585,6 +594,7 @@ export default function RecordModal({ isOpen, onClose, onSubmit, rankName, autoI
       songName: matchForm.songNameInput,
       difficulty: matchForm.difficulty,
       level: matchForm.level,
+      myPerfect: String(calc.myPerf),
       myPerf: calc.myPerf,
       oppPerf: calc.oppPerf,
       myScore: calc.myScore,
@@ -622,7 +632,10 @@ export default function RecordModal({ isOpen, onClose, onSubmit, rankName, autoI
   const myGo = parseInt(matchForm.myGood) || 0;
   const myBd = parseInt(matchForm.myBad) || 0;
   const myMs = parseInt(matchForm.myMiss) || 0;
-  const myCalculatedPerf = myPer > 0 ? myPer : Math.max(0, totalNotes - (myGr + myGo + myBd + myMs));
+  const parseCombo = (value: string) => value.trim() === '' ? null : Math.max(0, parseInt(value) || 0);
+  const myCalculatedPerf = currentSongDiffData
+    ? Math.max(0, Number(currentSongDiffData.total_notes) - (myGr + myGo + myBd + myMs))
+    : myPer > 0 ? myPer : Math.max(0, totalNotes - (myGr + myGo + myBd + myMs));
 
   const oppGr = parseInt(matchForm.oppGreat) || 0;
   const oppGo = parseInt(matchForm.oppGood) || 0;
@@ -634,17 +647,30 @@ export default function RecordModal({ isOpen, onClose, onSubmit, rankName, autoI
   const myCalculatedScore = calculateScore(myCalculatedPerf, myGr, myGo);
   const oppCalculatedScore = calculateScore(oppCalculatedPerf, oppGr, oppGo);
 
-  const myDamage = myMs * 80 + myBd * 50;
-  const myRemainingLife = Math.max(0, 1000 - myDamage);
-  const isLifeZero = myRemainingLife <= 0;
   const isAP = myGr === 0 && myGo === 0 && myBd === 0 && myMs === 0 && myCalculatedPerf > 0;
   const isFC = !isAP && myGo === 0 && myBd === 0 && myMs === 0 && (myCalculatedPerf > 0 || myGr > 0);
   const oppIsAP = oppGr === 0 && oppGo === 0 && oppBd === 0 && oppMs === 0 && oppCalculatedPerf > 0;
 
-  let result: 'WIN' | 'LOSE' | 'DRAW' = 'DRAW';
-  if (myCalculatedScore > oppCalculatedScore) result = 'WIN';
-  else if (myCalculatedScore < oppCalculatedScore) result = 'LOSE';
-  const isBothAP = result === 'DRAW' && isAP && oppIsAP;
+  const previewCalc = calcMatch({
+    totalNotes: currentSongDiffData ? Number(currentSongDiffData.total_notes) : 0,
+    myPerfect: myCalculatedPerf,
+    myGreat: myGr,
+    myGood: myGo,
+    myBad: myBd,
+    myMiss: myMs,
+    myCombo: parseCombo(matchForm.myCombo),
+    oppGreat: oppGr,
+    oppGood: oppGo,
+    oppBad: oppBd,
+    oppMiss: oppMs,
+    oppCombo: parseCombo(matchForm.oppCombo),
+  });
+  const myRemainingLife = previewCalc.myRemainingLife;
+  const oppRemainingLife = previewCalc.oppRemainingLife;
+  const isLifeZero = previewCalc.isLifeZero;
+  const result = previewCalc.result;
+  const isBothAP = previewCalc.isBothAP;
+  const tieBreakMissingCombo = previewCalc.tieBreakMissingCombo;
 
   // 曲名を入れたとき：いま選んでいる難易度がその曲にあれば残し（なければ MASTER → 最初の難易度）、レベルも合わせる
   const handleSongInputChange = (value: string) => {
@@ -943,17 +969,21 @@ export default function RecordModal({ isOpen, onClose, onSubmit, rankName, autoI
               </div>
             </div>
 
-            <div className="grid grid-cols-5 gap-2">
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
               <div>
                 <label className="block text-[10px] text-amber-400 mb-1">PERFECT</label>
-                <input
+                {currentSongDiffData ? (
+                  <div className="w-full bg-slate-950 border border-amber-500/30 rounded-lg px-2 py-2 text-center text-amber-300 font-mono font-bold text-xs">
+                    {myCalculatedPerf} <span className="text-[9px] text-slate-500">曲DBから算出</span>
+                  </div>
+                ) : <input
                   type="text"
                   inputMode="numeric"
                   placeholder="自動"
                   value={matchForm.myPerfect}
                   onChange={(e) => setMatchForm({ ...matchForm, myPerfect: e.target.value })}
                   className="w-full bg-slate-900 border border-amber-500/30 rounded-lg px-2 py-2 text-center text-amber-300 font-mono font-bold text-xs focus:outline-none focus:border-amber-400"
-                />
+                />}
               </div>
               <div>
                 <label className="block text-[10px] text-slate-400 mb-1">GREAT (2pt)</label>
@@ -999,6 +1029,10 @@ export default function RecordModal({ isOpen, onClose, onSubmit, rankName, autoI
                   className="w-full bg-slate-900 border border-white/10 rounded-lg px-2 py-2 text-center text-white text-xs focus:outline-none focus:border-cyan-500"
                 />
               </div>
+              <div>
+                <label className="block text-[10px] text-cyan-300 mb-1">最大コンボ</label>
+                <input type="number" min="0" max={totalNotes || undefined} inputMode="numeric" placeholder="必須" value={matchForm.myCombo} onChange={(e) => setMatchForm({ ...matchForm, myCombo: e.target.value })} className="w-full bg-slate-900 border border-cyan-500/30 rounded-lg px-2 py-2 text-center text-cyan-200 font-mono text-xs focus:outline-none focus:border-cyan-400" />
+              </div>
             </div>
           </div>
 
@@ -1009,11 +1043,12 @@ export default function RecordModal({ isOpen, onClose, onSubmit, rankName, autoI
                 <span className="font-bold text-pink-400 text-xs tracking-wider">相手のリザルト ＆ スコア</span>
                 {oppIsAP && <span className="bg-amber-400/20 text-amber-300 border border-amber-400/40 text-[10px] font-black px-2 py-0.5 rounded-md">OPP ALL PERFECT</span>}
               </div>
-              <span className="text-xs bg-pink-500/20 text-pink-300 px-3 py-1 rounded-full font-mono font-bold">
-                算出スコア: {oppCalculatedScore} pt
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] text-slate-400 font-mono">残ライフ: <span className="font-bold text-pink-300">{oppRemainingLife} / 1000</span></span>
+                <span className="text-xs bg-pink-500/20 text-pink-300 px-3 py-1 rounded-full font-mono font-bold">算出スコア: {oppCalculatedScore} pt</span>
+              </div>
             </div>
-            <div className="grid grid-cols-5 gap-2">
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
               <div>
                 <label className="block text-[10px] text-amber-400 mb-1">PERFECT (自動)</label>
                 <div className="w-full bg-slate-950 border border-amber-500/30 rounded-lg px-2 py-2 text-center text-amber-300 font-mono font-bold text-xs">
@@ -1064,6 +1099,10 @@ export default function RecordModal({ isOpen, onClose, onSubmit, rankName, autoI
                   className="w-full bg-slate-900 border border-white/10 rounded-lg px-2 py-2 text-center text-white text-xs focus:outline-none focus:border-pink-500"
                 />
               </div>
+              <div>
+                <label className="block text-[10px] text-cyan-300 mb-1">最大コンボ</label>
+                <input type="number" min="0" max={totalNotes || undefined} inputMode="numeric" placeholder="必須" value={matchForm.oppCombo} onChange={(e) => setMatchForm({ ...matchForm, oppCombo: e.target.value })} className="w-full bg-slate-900 border border-cyan-500/30 rounded-lg px-2 py-2 text-center text-cyan-200 font-mono text-xs focus:outline-none focus:border-cyan-400" />
+              </div>
             </div>
           </div>
 
@@ -1072,16 +1111,21 @@ export default function RecordModal({ isOpen, onClose, onSubmit, rankName, autoI
             <span className="text-xs text-slate-400 font-semibold">判定されるマッチ結果：</span>
             <span
               className={`text-sm font-black px-4 py-1.5 rounded-xl tracking-wider ${
-                result === 'WIN' || isBothAP
+                result === 'WIN'
                   ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shadow-[0_0_10px_rgba(6,182,212,0.3)]'
                   : result === 'LOSE'
                   ? 'bg-pink-500/20 text-pink-300 border border-pink-500/40 shadow-[0_0_10px_rgba(236,72,153,0.3)]'
                   : 'bg-slate-800 text-slate-300'
               }`}
             >
-              {result === 'WIN' ? '🎉 WIN (粒 +1)' : isBothAP ? '⭐ BOTH AP (粒 +1)' : result === 'LOSE' ? '💀 LOSE (粒 -1)' : '⚖️ DRAW (変動なし)'}
+              {tieBreakMissingCombo ? '最大コンボ数を入力してください' : result === 'WIN' ? '🎉 WIN (粒 +1)' : isBothAP ? '⭐ BOTH AP DRAW' : result === 'LOSE' ? '💀 LOSE (粒 -1)' : '⚖️ DRAW (変動なし)'}
             </span>
           </div>
+          {tieBreakMissingCombo && (
+            <p className="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl px-4 py-3">
+              スコアとPERFECT数が同じです。正しく判定するため、自分と相手の最大コンボ数を入力してください。
+            </p>
+          )}
 
           {/* 受信箱の画像は、登録せずに捨てることもできる */}
           {mode === 'batch' && batchResults[batchCurrentIndex]?.uploadId && (
@@ -1105,7 +1149,8 @@ export default function RecordModal({ isOpen, onClose, onSubmit, rankName, autoI
             </button>
             <button
               type="submit"
-              className="w-2/3 bg-gradient-to-r from-pink-600 to-cyan-500 hover:from-pink-500 hover:to-cyan-400 text-white font-black py-3 rounded-xl transition shadow-lg shadow-pink-600/30 text-xs tracking-wider"
+              disabled={tieBreakMissingCombo}
+              className="w-2/3 bg-gradient-to-r from-pink-600 to-cyan-500 hover:from-pink-500 hover:to-cyan-400 disabled:opacity-40 disabled:cursor-not-allowed text-white font-black py-3 rounded-xl transition shadow-lg shadow-pink-600/30 text-xs tracking-wider"
             >
               {mode === 'batch' && batchResults.length > 0 && batchCurrentIndex < batchResults.length - 1
                 ? `保存して次へ (${batchCurrentIndex + 1}/${batchResults.length}) ➔`

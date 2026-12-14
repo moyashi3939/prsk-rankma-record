@@ -13,8 +13,8 @@ export interface RecordMatchInput {
   level: string;
   totalNotes: number;
   isOpponentHigher?: boolean;
-  my: { perfect: number; great: number; good: number; bad: number; miss: number };
-  opp: { great: number; good: number; bad: number; miss: number };
+  my: { perfect: number; great: number; good: number; bad: number; miss: number; combo?: number | null };
+  opp: { great: number; good: number; bad: number; miss: number; combo?: number | null };
 }
 
 export interface RecordMatchOutput {
@@ -35,12 +35,14 @@ export async function recordMatchForOwner(owner: string, input: RecordMatchInput
     myGood: input.my.good,
     myBad: input.my.bad,
     myMiss: input.my.miss,
+    myCombo: input.my.combo,
     oppGreat: input.opp.great,
     oppGood: input.opp.good,
     oppBad: input.opp.bad,
     oppMiss: input.opp.miss,
+    oppCombo: input.opp.combo,
   });
-  const actualResult = actualResultOf(calc.result, calc.isBothAP);
+  const actualResult = actualResultOf(calc.result);
 
   const client = await getClient();
   try {
@@ -63,9 +65,9 @@ export async function recordMatchForOwner(owner: string, input: RecordMatchInput
       `INSERT INTO matches (
          song_name, difficulty, level, is_opponent_higher,
          my_perf, my_great, my_good, my_bad, my_miss,
-         opp_perf, opp_great, opp_good, opp_bad, opp_miss,
+         opp_perf, opp_great, opp_good, opp_bad, opp_miss, my_combo, opp_combo,
          my_score, opp_score, result, owner_id, season_id
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
        RETURNING *`,
       [
         input.songName,
@@ -82,6 +84,8 @@ export async function recordMatchForOwner(owner: string, input: RecordMatchInput
         input.opp.good,
         input.opp.bad,
         input.opp.miss,
+        input.my.combo ?? null,
+        input.opp.combo ?? null,
         calc.myScore,
         calc.oppScore,
         actualResult,

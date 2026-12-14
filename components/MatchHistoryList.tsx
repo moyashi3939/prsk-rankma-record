@@ -19,6 +19,8 @@ export interface MatchRow {
   opp_good: number;
   opp_bad: number;
   opp_miss: number;
+  my_combo?: number | null;
+  opp_combo?: number | null;
   my_score: number;
   opp_score: number;
   season_id?: string | null;
@@ -118,6 +120,12 @@ export default function MatchHistoryList({
                       <span className="text-right font-mono text-slate-200">{match[oppKey]}</span>
                     </div>
                   ))}
+                  <span className="text-cyan-300">最大コンボ</span>
+                  <span className="text-right font-mono text-slate-200">{match.my_combo ?? '—'}</span>
+                  <span className="text-right font-mono text-slate-200">{match.opp_combo ?? '—'}</span>
+                  <span className="text-cyan-300">残りライフ</span>
+                  <span className="text-right font-mono text-slate-200">{Math.max(0, 1000 - (Number(match.my_miss || 0) * 80 + Number(match.my_bad || 0) * 50))}</span>
+                  <span className="text-right font-mono text-slate-200">{Math.max(0, 1000 - (Number(match.opp_miss || 0) * 80 + Number(match.opp_bad || 0) * 50))}</span>
                 </div>
                 <p className="text-[10px] text-slate-500">総ノーツ数 {notes.toLocaleString()} ／ 自分の判定精度 {notes > 0 ? `${((Number(match.my_score || 0) / (3 * notes)) * 100).toFixed(4)}%` : '—'}{ap ? '（AP）' : ''}</p>
               </div>

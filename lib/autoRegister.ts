@@ -19,8 +19,19 @@ export function autoRegisterBlockers(ocr: OcrResult, identify: IdentifyResult): 
 
   const m = ocr.me;
   const o = ocr.opponent;
-  const allRead = [m.perfect, m.great, m.good, m.bad, m.miss].every(isNum) && [o.perfect, o.great, o.good, o.bad, o.miss].every(isNum);
-  if (!allRead) reasons.push('読み取れなかった数字があります');
+  const otherJudgesRead = [m.great, m.good, m.bad, m.miss].every(isNum)
+    && [o.great, o.good, o.bad, o.miss].every(isNum);
+  if (!otherJudgesRead) reasons.push('読み取れなかった判定数があります');
+  else if (identify.chart) {
+    const totalNotes = Number(identify.chart.total_notes);
+    const myPerfect = Math.max(0, totalNotes - (m.great! + m.good! + m.bad! + m.miss!));
+    const oppPerfect = Math.max(0, totalNotes - (o.great! + o.good! + o.bad! + o.miss!));
+    const myScore = myPerfect * 3 + m.great! * 2 + m.good!;
+    const oppScore = oppPerfect * 3 + o.great! * 2 + o.good!;
+    if (myScore === oppScore && myPerfect === oppPerfect && (!isNum(m.combo) || !isNum(o.combo))) {
+      reasons.push('同点判定に必要な最大コンボ数を読み取れませんでした');
+    }
+  }
 
   if (ocr.trust < AUTO_REGISTER_TRUST) reasons.push(`読み取りに自信がありません（信頼度 ${Math.round(ocr.trust)}%）`);
   if (ocr.corrections.length > 1) reasons.push(`数字を${ocr.corrections.length}か所、自動で補正しました`);
@@ -44,14 +55,16 @@ export function buildMatchPayload(ocr: OcrResult, chart: SongRow) {
     difficulty: chart.difficulty,
     level: String(chart.level),
     isOpponentHigher: false, // 画像からは分からないので、オフ
-    myPerfect: String(m.perfect ?? 0),
+    myPerfect: String(Math.max(0, Number(chart.total_notes) - (Number(m.great ?? 0) + Number(m.good ?? 0) + Number(m.bad ?? 0) + Number(m.miss ?? 0)))),
     myGreat: String(m.great ?? 0),
     myGood: String(m.good ?? 0),
     myBad: String(m.bad ?? 0),
     myMiss: String(m.miss ?? 0),
+    myCombo: m.combo == null ? '' : String(m.combo),
     oppGreat: String(o.great ?? 0),
     oppGood: String(o.good ?? 0),
     oppBad: String(o.bad ?? 0),
     oppMiss: String(o.miss ?? 0),
+    oppCombo: o.combo == null ? '' : String(o.combo),
   };
 }
