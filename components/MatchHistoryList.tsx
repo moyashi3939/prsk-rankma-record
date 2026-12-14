@@ -62,7 +62,10 @@ export default function MatchHistoryList({
         const isLose = match.result === 'LOSE';
         const notes = Number(match.my_perf || 0) + Number(match.my_great || 0) + Number(match.my_good || 0) + Number(match.my_bad || 0) + Number(match.my_miss || 0);
         const ap = notes > 0 && Number(match.my_perf || 0) === notes;
-        const achievement = ap ? 101 : notes > 0 ? (Number(match.my_score || 0) / (3 * notes)) * 100 : 0;
+        const weightedJudgments = Number(match.my_perf || 0) * 100
+          + Number(match.my_great || 0) * 75
+          + Number(match.my_good || 0) * 50;
+        const achievement = ap ? 101 : notes > 0 ? (weightedJudgments / (notes * 100)) * 101 : 0;
         const opened = expanded.has(match.id);
         const cardTone = isWin ? 'border-cyan-500/30 bg-cyan-950/10' : isLose ? 'border-pink-500/30 bg-pink-950/10' : 'border-white/10 bg-slate-900/40';
 
@@ -87,7 +90,7 @@ export default function MatchHistoryList({
 
               <div className="flex items-center gap-5 text-xs font-mono">
                 <div className="text-right min-w-24">
-                  {showAchievementRate && <p className="text-emerald-300 text-[11px] font-bold mb-1">達成率 {achievement.toFixed(4)}%</p>}
+                  {showAchievementRate && <p className="text-emerald-300 text-[11px] font-bold mb-1">達成率 {achievement.toFixed(4)}%{ap ? '（SSS+）' : ''}</p>}
                   <p className="text-slate-400 text-[10px]">自分スコア</p>
                   <p className="text-cyan-300 font-bold text-sm">{match.my_score} pt</p>
                 </div>
