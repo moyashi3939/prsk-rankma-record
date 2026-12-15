@@ -6,6 +6,14 @@ import ShortcutSettings from '@/components/ShortcutSettings';
 import PlayerLinks from '@/components/PlayerLinks';
 import { maskEmail, PRIVACY_OPTIONS, type Privacy } from '@/lib/profile';
 
+const FOLLOW_CLASS_LABELS = ['クラス 1', 'クラス 2', 'クラス 3', 'クラス 4'] as const;
+
+function getFollowClassLabel(rankName: unknown, classIndex: unknown): string | null {
+  if (typeof rankName !== 'string' || !rankName || rankName === '判定マッチ' || rankName === 'マスター') return null;
+  const index = Number(classIndex);
+  return Number.isInteger(index) ? FOLLOW_CLASS_LABELS[index] ?? null : null;
+}
+
 export default function SettingsPage() {
   const [settings, setSettings] = useState({
     userName: '',
@@ -442,8 +450,8 @@ export default function SettingsPage() {
                     <div>
                       <span className="text-slate-400 text-[10px] block">現在のランク</span>
                       <span className="font-bold text-pink-400">{user.rank_name || '判定マッチ'}</span>
-                      {user.rank_name !== '判定マッチ' && (
-                        <span className="ml-2 text-slate-300">Class {user.class_index}</span>
+                      {getFollowClassLabel(user.rank_name, user.class_index) && (
+                        <span className="ml-2 text-slate-300">{getFollowClassLabel(user.rank_name, user.class_index)}</span>
                       )}
                     </div>
                     <div className="text-right">
@@ -510,7 +518,7 @@ export default function SettingsPage() {
                     <div>
                       <span className="text-slate-400 text-[10px]">ランク: </span>
                       <span className="font-bold text-pink-400">{user.rank_name || '判定マッチ'}</span>
-                      {user.rank_name !== '判定マッチ' && <span className="ml-1 text-slate-300">Class {user.class_index}</span>}
+                      {getFollowClassLabel(user.rank_name, user.class_index) && <span className="ml-1 text-slate-300">{getFollowClassLabel(user.rank_name, user.class_index)}</span>}
                     </div>
                     <div>
                       <span className="text-cyan-300 font-mono font-bold">💎 {user.grains || 0} 粒</span>
