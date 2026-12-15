@@ -10,7 +10,7 @@ export const SITE_NAME = 'ランクマレコード';
 // 配布用のiOSショートカットの、iCloudリンク（https://www.icloud.com/shortcuts/…）。
 // 設定画面に、「ショートカットを追加（トークンを入れるだけ）」ボタンが出ます。空のままなら、ボタンは出ません。
 // 作り方は、設定画面の「配布用ショートカットの作り方（管理者向け）」を見てください。
-export const SHORTCUT_TEMPLATE_URL = '';
+export const SHORTCUT_TEMPLATE_URL = 'https://www.icloud.com/shortcuts/397b214e2d244e1bae2ea9df644ddc81';
 
 // ホーム画面の一番下に出る、小さな注意書き（不要なら空の文字列 '' にします）
 export const FOOTER_NOTE = '個人が運営する非公式のファンツールです。';
