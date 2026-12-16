@@ -29,6 +29,15 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    date: '2026-12-16',
+    version: 'v1.7.1',
+    title: 'リザルト読取の精度を改善',
+    items: [
+      '曲と難易度が確定した後は、自分と相手のPERFECT数を、楽曲DBの総ノーツ数と他の判定数から算出します。',
+      '0・2・4と読まれた数字は別の画像しきい値でも再確認し、ジャケットと枠色から曲が確定できるときは、PERFECTの読取誤差で候補から外れにくくしました。',
+    ],
+  },
+  {
     date: '2026-12-15',
     version: 'v1.7.0',
     title: '同点時の勝敗判定を更新',

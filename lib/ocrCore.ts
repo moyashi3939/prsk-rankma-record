@@ -476,7 +476,7 @@ async function readNumber(worker: any, canvas: CanvasLike): Promise<NumberReadin
       const overrides =
         sh.digit === '0' || sh.digit === '6' || sh.digit === '8' || sh.digit === '1' ||
         (sh.digit === '9' && ocr !== '4') ||
-        (sh.digit === '4' && (ocr === '0' || ocr === '6' || ocr === '8'));
+        (sh.digit === '4' && (ocr === '0' || ocr === '2' || ocr === '6' || ocr === '8'));
       if (overrides) {
         chars[i] = sh.digit;
         confidence = Math.max(confidence, 90);
@@ -510,7 +510,8 @@ async function readItem(
     const r = await readNumber(worker, c);
     for (const a of r.alts) alts.set(a.value, Math.max(alts.get(a.value) ?? 0, a.conf));
     if (best === null || r.confidence > best.confidence) best = r;
-    if (best.confidence >= RETRY_BELOW) break; // 十分自信があればここで終わり
+    const ambiguousValue = best.value !== null && [0, 2, 4].includes(best.value);
+    if (best.confidence >= RETRY_BELOW && !ambiguousValue) break;
   }
   return { ...best!, alts: Array.from(alts, ([value, conf]) => ({ value, conf })) };
 }

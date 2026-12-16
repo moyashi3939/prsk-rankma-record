@@ -187,11 +187,31 @@ export function identifySong(input: IdentifyInput): IdentifyResult {
       }
     } else {
       songName = jacketMatches[0].songName;
-      reasons.push(
-        total === null
-          ? `ジャケットから「${songName}」と判断しました。難易度を選んでください。`
-          : `ジャケットから「${songName}」と判断しましたが、総ノーツ数 ${total} の譜面が見つかりません。難易度を確認してください。`
-      );
+      const jacketCharts = songs.filter((s) => s.song_name === songName);
+      const byColor = colorDifficulty ? jacketCharts.filter((s) => s.difficulty === colorDifficulty) : [];
+      const byPreferred = jacketCharts.filter((s) => s.difficulty === input.preferredDifficulty);
+
+      // PERFECTの読み違いで合計ノーツ数がずれた場合も、ジャケットと譜面情報から選べるようにする。
+      // 総ノーツ数が一致しないので確信度は下げ、確認を促す。
+      if (jacketCharts.length === 1) {
+        chart = jacketCharts[0];
+        confidence = 'medium';
+        reasons.push(`ジャケットから「${songName}」を特定しました。画像のノーツ数とDBが一致しないため、譜面を確認してください。`);
+      } else if (byColor.length === 1) {
+        chart = byColor[0];
+        confidence = 'medium';
+        reasons.push(`ジャケットと枠の色から「${songName}」の${chart.difficulty}を選びました。画像のノーツ数とDBが一致しないため、確認してください。`);
+      } else if (byPreferred.length === 1) {
+        chart = byPreferred[0];
+        confidence = 'low';
+        reasons.push(`ジャケットから「${songName}」と判断しました。難易度は選択中の${chart.difficulty}にしています。確認してください。`);
+      } else {
+        reasons.push(
+          total === null
+            ? `ジャケットから「${songName}」と判断しました。難易度を選んでください。`
+            : `ジャケットから「${songName}」と判断しましたが、総ノーツ数 ${total} の譜面が見つかりません。難易度を選んでください。`
+        );
+      }
     }
   } else if (total !== null) {
     // ---- ジャケットでは決まらない → 総ノーツ数（と、ランクの選曲範囲・枠の色）で探す ----

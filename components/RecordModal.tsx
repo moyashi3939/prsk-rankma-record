@@ -1050,7 +1050,7 @@ export default function RecordModal({ isOpen, onClose, onSubmit, rankName, autoI
             </div>
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
               <div>
-                <label className="block text-[10px] text-amber-400 mb-1">PERFECT (自動)</label>
+                <label className="block text-[10px] text-amber-400 mb-1">PERFECT {currentSongDiffData ? '(曲DBから算出)' : '(仮)'}</label>
                 <div className="w-full bg-slate-950 border border-amber-500/30 rounded-lg px-2 py-2 text-center text-amber-300 font-mono font-bold text-xs">
                   {oppCalculatedPerf}
                 </div>
