@@ -46,6 +46,14 @@ export default function MatchHistoryList({
 }) {
   const [expanded, setExpanded] = useState<Set<number>>(new Set());
 
+  const [season, setSeason] = useState(''); // '' はすべてのシーズン
+
+  // 対戦記録があるシーズンを、新しい順に並べる（matches は新しい順で届く）
+  const seasons = Array.from(new Set(matches.map((m) => m.season_id).filter((s): s is string => !!s)));
+  // 選んでいたシーズンが一覧から無くなったときは、すべて表示にする
+  const selected = seasons.includes(season) ? season : '';
+  const visible = selected ? matches.filter((m) => m.season_id === selected) : matches;
+
   if (matches.length === 0) {
     return <div className="glass-panel p-10 rounded-3xl border border-white/10 text-center text-sm text-slate-400">{emptyMessage}</div>;
   }
@@ -59,7 +67,21 @@ export default function MatchHistoryList({
 
   return (
     <div className="space-y-3">
-      {matches.map((match) => {
+      {seasons.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
+          <label className="flex items-center gap-2">
+            シーズン
+            <select value={selected} onChange={(e) => setSeason(e.target.value)} className="bg-slate-900 border border-white/10 rounded-xl px-3 py-2 text-white">
+              <option value="">すべて</option>
+              {seasons.map((s) => <option key={s} value={s}>{s}</option>)}
+            </select>
+          </label>
+          <span className="text-slate-400">
+            {visible.length}戦：{visible.filter((m) => String(m.result).includes('WIN')).length}勝 / {visible.filter((m) => m.result === 'LOSE').length}敗 / {visible.filter((m) => m.result === 'DRAW').length}分
+          </span>
+        </div>
+      )}
+      {visible.map((match) => {
         const isWin = String(match.result).includes('WIN');
         const isLose = match.result === 'LOSE';
         const notes = Number(match.my_perf || 0) + Number(match.my_great || 0) + Number(match.my_good || 0) + Number(match.my_bad || 0) + Number(match.my_miss || 0);
