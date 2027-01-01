@@ -15,7 +15,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cus
       `SELECT id, song_name, difficulty, level, is_opponent_higher,
               my_perf, my_great, my_good, my_bad, my_miss,
               opp_perf, opp_great, opp_good, opp_bad, opp_miss,
-              my_combo, opp_combo, my_score, opp_score, result, season_id, created_at
+              my_combo, opp_combo, my_score, opp_score, result, season_id, created_at, opp_disconnected
        FROM matches WHERE owner_id = $1 ORDER BY id DESC`,
       [player.ownerId]
     );

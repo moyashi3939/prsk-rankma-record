@@ -130,10 +130,14 @@ export default function AnalyticsPage() {
     };
   }, [filtered]);
 
-  // ランクの推移（期間の絞り込みだけ反映する）
+  // ランクの推移（期間・シーズンの絞り込みを反映する）
   const rankChart = useMemo(() => {
     if (!data?.rankProgress) return null;
     let points = data.rankProgress;
+    if (filter.period === 'season' && filter.season) {
+      const ids = new Set(data.matches.filter((m) => m.seasonId === filter.season).map((m) => m.id));
+      points = points.filter((p) => ids.has(p.id));
+    }
     if (filter.period === 'last30') points = points.slice(-30);
     else if (filter.period === 'last100') points = points.slice(-100);
     const values = points.map((p) => p.points);
@@ -147,7 +151,7 @@ export default function AnalyticsPage() {
     for (let v = lo; v <= hi; v += step) ticks.push({ value: v, label: RANKS[Math.min(RANKS.length - 1, v / 20)] ?? '' });
     const last = points[points.length - 1];
     return { values, ticks, last, gained: nums[nums.length - 1] - nums[0] };
-  }, [data, filter.period]);
+  }, [data, filter.period, filter.season]);
 
   if (error) {
     return <p className="text-center text-sm text-pink-300 py-20">{error}</p>;
@@ -187,7 +191,7 @@ export default function AnalyticsPage() {
               {label}
             </button>
           ))}
-          {data.seasons.length >= 2 && (
+          {data.seasons.length > 0 && (
             <select
               value={filter.period === 'season' ? filter.season ?? '' : ''}
               onChange={(e) => setFilter(e.target.value ? { ...filter, period: 'season', season: e.target.value } : { ...filter, period: 'all', season: null })}
@@ -295,6 +299,8 @@ export default function AnalyticsPage() {
                   </b>
                 </p>
               </>
+            ) : filter.period === 'season' && filter.season !== data.currentSeason ? (
+              <p className="text-[11px] text-slate-500">過去のシーズンのランクの推移は、表示できません。</p>
             ) : (
               <p className="text-[11px] text-slate-500">
                 ランクの推移は、ホーム画面の「ランク・粒を修正」で、いまの状態を設定したあとの対戦から、表示できます（この記録では、まだ表示できません）。

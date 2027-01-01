@@ -43,7 +43,7 @@ export default function FollowedPlayerAnalyticsPage() {
     <div className="max-w-4xl mx-auto space-y-5 pb-6 text-white">
       <div className="flex justify-between items-center border-b border-white/10 pb-4"><div><h1 className="text-2xl font-black bg-gradient-to-r from-pink-400 to-cyan-400 bg-clip-text text-transparent">📊 対戦分析</h1><p className="text-xs text-slate-400 mt-1">@{customId} の対戦記録</p></div><Link href={`/players/${encodeURIComponent(customId)}`} className="bg-white/10 hover:bg-white/20 text-white font-bold py-2 px-4 rounded-xl text-xs">← プロフィール</Link></div>
 
-      {data.seasons.length > 1 && <label className="flex items-center gap-2 text-xs text-slate-300">シーズン
+      {data.seasons.length > 0 && <label className="flex items-center gap-2 text-xs text-slate-300">シーズン
         <select value={season} onChange={(event) => setSeason(event.target.value)} className="bg-slate-900 border border-white/10 rounded-xl px-3 py-2 text-white"><option value="all">全期間</option>{data.seasons.map((item) => <option key={item} value={item}>{item}</option>)}</select>
       </label>}
 

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
+import { ensureOwnerColumns } from '@/lib/schema';
 import { getFollowedPlayer } from '@/lib/followedPlayer';
 import { toAMatch } from '@/lib/analytics';
 
@@ -9,11 +10,12 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cus
     const player = await getFollowedPlayer(customId);
     if (!player) return NextResponse.json({ error: 'Player not found' }, { status: 404 });
 
+    await ensureOwnerColumns();
     const result = await query(
       `SELECT id, song_name, difficulty, level, is_opponent_higher,
               my_perf, my_great, my_good, my_bad, my_miss,
               opp_perf, opp_great, opp_good, opp_bad, opp_miss,
-              my_score, opp_score, result, season_id, created_at
+              my_combo, opp_combo, my_score, opp_score, result, season_id, created_at, opp_disconnected
        FROM matches WHERE owner_id = $1 ORDER BY id ASC`,
       [player.ownerId]
     );

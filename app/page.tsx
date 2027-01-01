@@ -419,7 +419,8 @@ export default function Home() {
             <div className="space-y-3">
               {matchLogs.slice(0, 5).map((log) => {
                 const scoreDiff = (log.my_score ?? log.myScore) - (log.opp_score ?? log.oppScore);
-                const diffText = scoreDiff > 0 ? `+${scoreDiff}` : `${scoreDiff}`;
+                const disconnected = !!log.opp_disconnected;
+                const diffText = disconnected ? '測定不能' : `${scoreDiff > 0 ? `+${scoreDiff}` : scoreDiff} pt`;
                 const isWin = log.result.includes('WIN');
 
                 return (
@@ -434,7 +435,7 @@ export default function Home() {
                           <span className="text-xs text-slate-400">({log.difficulty} Lv.{log.level})</span>
                         </div>
                         <p className="text-xs text-slate-400 mt-1 font-mono">
-                          自分: <span className="text-cyan-300 font-bold">{log.my_score ?? log.myScore} pt</span> vs 相手: <span className="text-pink-300 font-bold">{log.opp_score ?? log.oppScore} pt</span>
+                          自分: <span className="text-cyan-300 font-bold">{log.my_score ?? log.myScore} pt</span> vs 相手: <span className="text-pink-300 font-bold">{disconnected ? '通信切断' : `${log.opp_score ?? log.oppScore} pt`}</span>
                         </p>
                       </div>
                     </div>
@@ -442,7 +443,7 @@ export default function Home() {
                     <div className="flex items-center space-x-3 self-end md:self-auto">
                       <div className="bg-slate-950/60 px-3 py-1.5 rounded-xl border border-white/5 font-mono">
                         <span className="text-[10px] text-slate-400 uppercase tracking-wider">点差:</span>
-                        <span className={`text-xs font-black ml-1 ${scoreDiff > 0 ? 'text-emerald-400' : 'text-rose-400'}`}>{diffText} pt</span>
+                        <span className={`text-xs font-black ml-1 ${disconnected ? 'text-slate-400' : scoreDiff > 0 ? 'text-emerald-400' : 'text-rose-400'}`}>{diffText}</span>
                       </div>
                       
                       {/* 🗑️ 削除ボタン */}

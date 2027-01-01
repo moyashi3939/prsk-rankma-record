@@ -33,6 +33,9 @@ export function autoRegisterBlockers(ocr: OcrResult, identify: IdentifyResult): 
     }
   }
 
+  // 相手の数字がすべて0なら、通信切断の可能性があるので、確認してもらう（チェックは手で入れる）
+  if ([o.great, o.good, o.bad, o.miss, o.combo].every((v) => v === 0)) reasons.push('相手の通信切断の可能性があります');
+
   if (ocr.trust < AUTO_REGISTER_TRUST) reasons.push(`読み取りに自信がありません（信頼度 ${Math.round(ocr.trust)}%）`);
   if (ocr.corrections.length > 1) reasons.push(`数字を${ocr.corrections.length}か所、自動で補正しました`);
 

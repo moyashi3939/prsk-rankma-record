@@ -15,6 +15,7 @@ export interface MatchCalcInput {
   oppBad: number;
   oppMiss: number;
   oppCombo?: number | null;
+  oppDisconnected?: boolean; // 相手が通信切断した（チェックを入れたとき）
 }
 
 export interface MatchCalcResult {
@@ -52,11 +53,12 @@ export function calcMatch(input: MatchCalcInput): MatchCalcResult {
   const myPerf = input.totalNotes > 0
     ? Math.max(0, totalNotes - (myGreat + myGood + myBad + myMiss))
     : myPerfect > 0 ? myPerfect : Math.max(0, totalNotes - (myGreat + myGood + myBad + myMiss));
-  const oppPerf = Math.max(0, totalNotes - (oppGreat + oppGood + oppBad + oppMiss));
+  const disconnected = !!input.oppDisconnected;
+  const oppPerf = disconnected ? 0 : Math.max(0, totalNotes - (oppGreat + oppGood + oppBad + oppMiss));
 
   const score = (perf: number, great: number, good: number) => perf * 3 + great * 2 + good * 1;
   const myScore = score(myPerf, myGreat, myGood);
-  const oppScore = score(oppPerf, oppGreat, oppGood);
+  const oppScore = disconnected ? 0 : score(oppPerf, oppGreat, oppGood);
   const life = (bad: number, miss: number) => Math.max(0, 1000 - (miss * 80 + bad * 50));
   const myRemainingLife = life(myBad, myMiss);
   const oppRemainingLife = life(oppBad, oppMiss);
@@ -71,9 +73,10 @@ export function calcMatch(input: MatchCalcInput): MatchCalcResult {
   const oppIsAP = oppGreat === 0 && oppGood === 0 && oppBad === 0 && oppMiss === 0 && oppPerf > 0;
 
   let result: 'WIN' | 'LOSE' | 'DRAW' = 'DRAW';
-  const tieBreakMissingCombo = myScore === oppScore && myPerf === oppPerf
+  const tieBreakMissingCombo = !disconnected && myScore === oppScore && myPerf === oppPerf
     && (input.myCombo == null || input.oppCombo == null);
-  if (myScore > oppScore) result = 'WIN';
+  if (disconnected) result = 'WIN'; // 相手が切断したら勝ち
+  else if (myScore > oppScore) result = 'WIN';
   else if (myScore < oppScore) result = 'LOSE';
   else if (myPerf > oppPerf) result = 'WIN';
   else if (myPerf < oppPerf) result = 'LOSE';

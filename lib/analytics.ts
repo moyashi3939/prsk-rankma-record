@@ -22,6 +22,7 @@ export interface AMatch {
   fc: boolean; // 自分が FULL COMBO（APは除く）
   life0: boolean; // ライフ0
   higher: boolean; // 格上の相手
+  disconnected: boolean; // 相手の通信切断（スコア差は測定不能）
   myScore: number;
   oppScore: number;
   my: Judge;
@@ -52,6 +53,7 @@ export function toAMatch(row: any): AMatch {
     fc: flags.isFC,
     life0: flags.isLifeZero,
     higher: !!row.is_opponent_higher,
+    disconnected: !!row.opp_disconnected,
     myScore: n(row.my_score),
     oppScore: n(row.opp_score),
     my,
@@ -105,7 +107,7 @@ export function summarize(ms: AMatch[]): Summary {
     life0Count: ms.filter((m) => m.life0).length,
     apRate: pct(apCount, ms.length),
     fcRate: pct(fcCount, ms.length),
-    avgScoreDiff: avg(ms.map((m) => m.myScore - m.oppScore)),
+    avgScoreDiff: avg(ms.filter((m) => !m.disconnected).map((m) => m.myScore - m.oppScore)),
   };
 }
 
@@ -195,7 +197,8 @@ export function byWeekday(ms: AMatch[]): Group[] {
 }
 
 // 判定の内訳：1試合あたりの、各判定の割合（%）。自分と相手を比べる
-export function judgment(ms: AMatch[]) {
+export function judgment(all: AMatch[]) {
+  const ms = all.filter((m) => !m.disconnected); // 切断の試合は、自分と相手を比べられないので除く
   const rate = (pick: (m: AMatch) => Judge) => {
     const total = ms.reduce((a, m) => a + m.notes, 0);
     const sum = (k: keyof Judge) => ms.reduce((a, m) => a + pick(m)[k], 0);
@@ -241,7 +244,7 @@ export function songStats(ms: AMatch[]): SongStat[] {
 
 // 接戦（スコア差が小さい試合）の勝敗
 export function closeGames(ms: AMatch[], threshold = 10) {
-  const close = ms.filter((m) => Math.abs(m.myScore - m.oppScore) <= threshold && m.outcome !== 'D');
+  const close = ms.filter((m) => !m.disconnected && Math.abs(m.myScore - m.oppScore) <= threshold && m.outcome !== 'D');
   const wins = close.filter((m) => m.outcome === 'W').length;
   return { total: close.length, wins, losses: close.length - wins, winRate: pct(wins, close.length) };
 }
@@ -325,7 +328,7 @@ export function insights(ms: AMatch[]): Insight[] {
   // 接戦
   const losses = ms.filter((m) => m.outcome === 'L');
   if (losses.length >= 5) {
-    const closeLosses = losses.filter((m) => Math.abs(m.myScore - m.oppScore) <= 10).length;
+    const closeLosses = losses.filter((m) => !m.disconnected && Math.abs(m.myScore - m.oppScore) <= 10).length;
     if (pct(closeLosses, losses.length) >= 40) {
       out.push({ icon: '🤏', text: `負けの ${r0(pct(closeLosses, losses.length))}% は、スコア差10以内の僅差です。BAD・MISS を1つ減らすだけで、勝てる試合が増えます`, tone: 'info' });
     }

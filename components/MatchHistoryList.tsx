@@ -24,6 +24,7 @@ export interface MatchRow {
   my_score: number;
   opp_score: number;
   season_id?: string | null;
+  opp_disconnected?: boolean;
   created_at: string | Date;
 }
 
@@ -91,6 +92,7 @@ export default function MatchHistoryList({
           + Number(match.my_good || 0) * 50;
         const achievement = ap ? 101 : notes > 0 ? (weightedJudgments / (notes * 100)) * 101 : 0;
         const opened = expanded.has(match.id);
+        const disconnected = !!match.opp_disconnected;
         const cardTone = isWin ? 'border-cyan-500/30 bg-cyan-950/10' : isLose ? 'border-pink-500/30 bg-pink-950/10' : 'border-white/10 bg-slate-900/40';
 
         return (
@@ -121,7 +123,8 @@ export default function MatchHistoryList({
                 <div className="text-slate-600 font-bold">VS</div>
                 <div className="text-right min-w-24">
                   <p className="text-slate-400 text-[10px]">相手スコア</p>
-                  <p className="text-pink-400 font-bold text-sm">{match.opp_score} pt</p>
+                  <p className="text-pink-400 font-bold text-sm">{disconnected ? '通信切断' : `${match.opp_score} pt`}</p>
+                  {disconnected && <p className="text-slate-400 text-[10px]">点差：測定不能</p>}
                 </div>
               </div>
 
@@ -147,7 +150,7 @@ export default function MatchHistoryList({
                   <span className="text-right font-mono text-slate-200">{match.opp_combo ?? '—'}</span>
                   <span className="text-cyan-300">残りライフ</span>
                   <span className="text-right font-mono text-slate-200">{Math.max(0, 1000 - (Number(match.my_miss || 0) * 80 + Number(match.my_bad || 0) * 50))}</span>
-                  <span className="text-right font-mono text-slate-200">{Math.max(0, 1000 - (Number(match.opp_miss || 0) * 80 + Number(match.opp_bad || 0) * 50))}</span>
+                  <span className="text-right font-mono text-slate-200">{disconnected ? '—' : Math.max(0, 1000 - (Number(match.opp_miss || 0) * 80 + Number(match.opp_bad || 0) * 50))}</span>
                 </div>
                 <p className="text-[10px] text-slate-500">総ノーツ数 {notes.toLocaleString()} ／ 自分の判定精度 {notes > 0 ? `${((Number(match.my_score || 0) / (3 * notes)) * 100).toFixed(4)}%` : '—'}{ap ? '（AP）' : ''}</p>
               </div>

@@ -35,13 +35,15 @@ export async function POST(request: Request) {
     const myGood = int(body.myGood);
     const myBad = int(body.myBad);
     const myMiss = int(body.myMiss);
-    const oppGreat = int(body.oppGreat);
-    const oppGood = int(body.oppGood);
-    const oppBad = int(body.oppBad);
-    const oppMiss = int(body.oppMiss);
+    // 相手が通信切断したときは、相手の数値は使わない（0で保存する）
+    const oppDisconnected = body.oppDisconnected === true;
+    const oppGreat = oppDisconnected ? 0 : int(body.oppGreat);
+    const oppGood = oppDisconnected ? 0 : int(body.oppGood);
+    const oppBad = oppDisconnected ? 0 : int(body.oppBad);
+    const oppMiss = oppDisconnected ? 0 : int(body.oppMiss);
     const myCombo = optionalInt(body.myCombo);
-    const oppCombo = optionalInt(body.oppCombo);
-    const preview = calcMatch({ totalNotes, myPerfect, myGreat, myGood, myBad, myMiss, myCombo, oppGreat, oppGood, oppBad, oppMiss, oppCombo });
+    const oppCombo = oppDisconnected ? null : optionalInt(body.oppCombo);
+    const preview = calcMatch({ totalNotes, myPerfect, myGreat, myGood, myBad, myMiss, myCombo, oppGreat, oppGood, oppBad, oppMiss, oppCombo, oppDisconnected });
     if (preview.tieBreakMissingCombo) {
       return NextResponse.json({ error: 'スコアとPERFECT数が同じため、両者の最大コンボ数が必要です' }, { status: 400 });
     }
@@ -68,6 +70,7 @@ export async function POST(request: Request) {
         miss: oppMiss,
         combo: oppCombo,
       },
+      oppDisconnected,
     });
 
     return NextResponse.json({ success: true, match: saved.match, rankStatus: saved.rankStatus });

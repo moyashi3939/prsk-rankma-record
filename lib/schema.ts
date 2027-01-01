@@ -60,6 +60,7 @@ export function ensureOwnerColumns(): Promise<void> {
       await query(`ALTER TABLE matches ADD COLUMN IF NOT EXISTS owner_id VARCHAR(255)`);
       await query(`ALTER TABLE matches ADD COLUMN IF NOT EXISTS my_combo INTEGER`);
       await query(`ALTER TABLE matches ADD COLUMN IF NOT EXISTS opp_combo INTEGER`);
+      await query(`ALTER TABLE matches ADD COLUMN IF NOT EXISTS opp_disconnected BOOLEAN DEFAULT FALSE`);
 
       // result に 'WIN (AP DRAW)'（13文字）が入るように、列を広げる。
       // 古いテーブルで、文字数の上限が小さかったり（例: VARCHAR(10)）、値を限定する制約があったりすると、

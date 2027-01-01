@@ -13,6 +13,7 @@ export interface RecordMatchInput {
   level: string;
   totalNotes: number;
   isOpponentHigher?: boolean;
+  oppDisconnected?: boolean;
   my: { perfect: number; great: number; good: number; bad: number; miss: number; combo?: number | null };
   opp: { great: number; good: number; bad: number; miss: number; combo?: number | null };
 }
@@ -41,6 +42,7 @@ export async function recordMatchForOwner(owner: string, input: RecordMatchInput
     oppBad: input.opp.bad,
     oppMiss: input.opp.miss,
     oppCombo: input.opp.combo,
+    oppDisconnected: input.oppDisconnected,
   });
   const actualResult = actualResultOf(calc.result);
 
@@ -66,8 +68,8 @@ export async function recordMatchForOwner(owner: string, input: RecordMatchInput
          song_name, difficulty, level, is_opponent_higher,
          my_perf, my_great, my_good, my_bad, my_miss,
          opp_perf, opp_great, opp_good, opp_bad, opp_miss, my_combo, opp_combo,
-         my_score, opp_score, result, owner_id, season_id
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
+         my_score, opp_score, result, owner_id, season_id, opp_disconnected
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)
        RETURNING *`,
       [
         input.songName,
@@ -91,6 +93,7 @@ export async function recordMatchForOwner(owner: string, input: RecordMatchInput
         actualResult,
         owner,
         rankRow.season_id ?? null,
+        !!input.oppDisconnected,
       ]
     );
 

@@ -53,6 +53,7 @@ const initialFormState = {
   oppBad: '',
   oppMiss: '',
   oppCombo: '',
+  oppDisconnected: false,
 };
 
 export default function RecordModal({ isOpen, onClose, onSubmit, rankName, autoImport }: RecordModalProps) {
@@ -587,6 +588,7 @@ export default function RecordModal({ isOpen, onClose, onSubmit, rankName, autoI
       oppBad: parseInt(matchForm.oppBad) || 0,
       oppMiss: parseInt(matchForm.oppMiss) || 0,
       oppCombo: matchForm.oppCombo.trim() === '' ? null : Math.max(0, parseInt(matchForm.oppCombo) || 0),
+      oppDisconnected: matchForm.oppDisconnected,
     });
 
     onSubmit({
@@ -641,11 +643,12 @@ export default function RecordModal({ isOpen, onClose, onSubmit, rankName, autoI
   const oppGo = parseInt(matchForm.oppGood) || 0;
   const oppBd = parseInt(matchForm.oppBad) || 0;
   const oppMs = parseInt(matchForm.oppMiss) || 0;
-  const oppCalculatedPerf = Math.max(0, totalNotes - (oppGr + oppGo + oppBd + oppMs));
+  const disconnected = matchForm.oppDisconnected;
+  const oppCalculatedPerf = disconnected ? 0 : Math.max(0, totalNotes - (oppGr + oppGo + oppBd + oppMs));
 
   const calculateScore = (perf: number, great: number, good: number) => perf * 3 + great * 2 + good * 1;
   const myCalculatedScore = calculateScore(myCalculatedPerf, myGr, myGo);
-  const oppCalculatedScore = calculateScore(oppCalculatedPerf, oppGr, oppGo);
+  const oppCalculatedScore = disconnected ? 0 : calculateScore(oppCalculatedPerf, oppGr, oppGo);
 
   const isAP = myGr === 0 && myGo === 0 && myBd === 0 && myMs === 0 && myCalculatedPerf > 0;
   const isFC = !isAP && myGo === 0 && myBd === 0 && myMs === 0 && (myCalculatedPerf > 0 || myGr > 0);
@@ -664,6 +667,7 @@ export default function RecordModal({ isOpen, onClose, onSubmit, rankName, autoI
     oppBad: oppBd,
     oppMiss: oppMs,
     oppCombo: parseCombo(matchForm.oppCombo),
+    oppDisconnected: disconnected,
   });
   const myRemainingLife = previewCalc.myRemainingLife;
   const oppRemainingLife = previewCalc.oppRemainingLife;
@@ -936,7 +940,7 @@ export default function RecordModal({ isOpen, onClose, onSubmit, rankName, autoI
 
             {/* ランクポイントボーナスの予告（判定マッチ後のみ） */}
             {rankName && (myCalculatedScore > 0 || oppCalculatedScore > 0) && (() => {
-              const res = myCalculatedScore > oppCalculatedScore ? 'WIN' : myCalculatedScore < oppCalculatedScore ? 'LOSE' : 'DRAW';
+              const res = disconnected || myCalculatedScore > oppCalculatedScore ? 'WIN' : myCalculatedScore < oppCalculatedScore ? 'LOSE' : 'DRAW';
               const delta = bonusDelta(res, { isAP, isFC, isLifeZero, isOpponentHigher: matchForm.isOpponentHigher });
               return (
                 <p className="text-[11px] text-slate-400 mt-2 px-1">
@@ -1045,7 +1049,7 @@ export default function RecordModal({ isOpen, onClose, onSubmit, rankName, autoI
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[11px] text-slate-400 font-mono">残ライフ: <span className="font-bold text-pink-300">{oppRemainingLife} / 1000</span></span>
-                <span className="text-xs bg-pink-500/20 text-pink-300 px-3 py-1 rounded-full font-mono font-bold">算出スコア: {oppCalculatedScore} pt</span>
+                <span className="text-xs bg-pink-500/20 text-pink-300 px-3 py-1 rounded-full font-mono font-bold">{disconnected ? '通信切断（スコア差：測定不能）' : `算出スコア: ${oppCalculatedScore} pt`}</span>
               </div>
             </div>
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
@@ -1105,6 +1109,16 @@ export default function RecordModal({ isOpen, onClose, onSubmit, rankName, autoI
               </div>
             </div>
           </div>
+
+          <label className="flex items-center space-x-3 cursor-pointer bg-white/5 hover:bg-white/10 p-3 rounded-xl border border-white/5 transition">
+            <input
+              type="checkbox"
+              checked={matchForm.oppDisconnected}
+              onChange={(e) => setMatchForm({ ...matchForm, oppDisconnected: e.target.checked })}
+              className="w-4 h-4 accent-pink-500 rounded cursor-pointer"
+            />
+            <span className="text-xs font-semibold text-slate-200">📡 相手が通信切断した（相手の数値は入力不要）</span>
+          </label>
 
           {/* プレビュー */}
           <div className="p-4 rounded-2xl border flex items-center justify-between bg-slate-900/80 border-white/10">
