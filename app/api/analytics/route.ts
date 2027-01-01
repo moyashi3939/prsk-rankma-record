@@ -5,7 +5,7 @@ import { ensureOwnerColumns } from '@/lib/schema';
 import { getOwnerId } from '@/lib/session';
 import { toAMatch } from '@/lib/analytics';
 import { baselineFromRow, initialState, rankPoints, replaySeries } from '@/lib/rank';
-import { deriveMatchFlags } from '@/lib/matchCalc';
+import { deriveMatchFlags, isBothApRow } from '@/lib/matchCalc';
 
 // 自分の対戦記録を、分析用の小さなデータにして返す。集計は、画面側で（フィルタを変えるたびに）行う。
 // ランクの推移は、「最初の状態」が分かっているときだけ、対戦を最初から当てはめ直して作る。
@@ -32,6 +32,7 @@ export async function GET() {
         rows.map((r) => ({
           result: String(r.result ?? ''),
           flags: {
+            isBothAP: isBothApRow(r),
             ...deriveMatchFlags({
               perf: r.my_perf ?? 0,
               great: r.my_great ?? 0,

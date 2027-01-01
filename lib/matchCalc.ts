@@ -73,9 +73,12 @@ export function calcMatch(input: MatchCalcInput): MatchCalcResult {
   const oppIsAP = oppGreat === 0 && oppGood === 0 && oppBad === 0 && oppMiss === 0 && oppPerf > 0;
 
   let result: 'WIN' | 'LOSE' | 'DRAW' = 'DRAW';
-  const tieBreakMissingCombo = !disconnected && myScore === oppScore && myPerf === oppPerf
+  // 両者APは、コンボ数の入力や読み取りに関係なく DRAW
+  const bothAP = !disconnected && myIsAP && oppIsAP;
+  const tieBreakMissingCombo = !bothAP && !disconnected && myScore === oppScore && myPerf === oppPerf
     && (input.myCombo == null || input.oppCombo == null);
   if (disconnected) result = 'WIN'; // 相手が切断したら勝ち
+  else if (bothAP) result = 'DRAW';
   else if (myScore > oppScore) result = 'WIN';
   else if (myScore < oppScore) result = 'LOSE';
   else if (myPerf > oppPerf) result = 'WIN';
@@ -85,12 +88,19 @@ export function calcMatch(input: MatchCalcInput): MatchCalcResult {
   else if (!tieBreakMissingCombo && myRemainingLife > oppRemainingLife) result = 'WIN';
   else if (!tieBreakMissingCombo && myRemainingLife < oppRemainingLife) result = 'LOSE';
 
-  const isBothAP = result === 'DRAW' && !tieBreakMissingCombo && myIsAP && oppIsAP;
+  const isBothAP = bothAP;
 
   return {
     totalNotes, myPerf, oppPerf, myScore, oppScore, myRemainingLife, oppRemainingLife,
     tieBreakMissingCombo, myIsAP, myIsFC, isLifeZero, isBothAP, result,
   };
+}
+
+// 保存済みの対戦が、両者APの引き分けかどうか（ランクの計算し直しに使う）
+export function isBothApRow(r: any) {
+  return r.result === 'DRAW' && !r.opp_disconnected
+    && deriveMatchFlags({ perf: r.my_perf ?? 0, great: r.my_great ?? 0, good: r.my_good ?? 0, bad: r.my_bad ?? 0, miss: r.my_miss ?? 0 }).isAP
+    && deriveMatchFlags({ perf: r.opp_perf ?? 0, great: r.opp_great ?? 0, good: r.opp_good ?? 0, bad: r.opp_bad ?? 0, miss: r.opp_miss ?? 0 }).isAP;
 }
 
 // 勝敗の表示・保存では、同点条件をすべて比較した結果をそのまま使う。

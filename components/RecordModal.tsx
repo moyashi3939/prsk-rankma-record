@@ -1132,7 +1132,7 @@ export default function RecordModal({ isOpen, onClose, onSubmit, rankName, autoI
                   : 'bg-slate-800 text-slate-300'
               }`}
             >
-              {tieBreakMissingCombo ? '最大コンボ数を入力してください' : result === 'WIN' ? '🎉 WIN (粒 +1)' : isBothAP ? '⭐ BOTH AP DRAW' : result === 'LOSE' ? '💀 LOSE (粒 -1)' : '⚖️ DRAW (変動なし)'}
+              {tieBreakMissingCombo ? '最大コンボ数を入力してください' : result === 'WIN' ? '🎉 WIN (粒 +1)' : isBothAP ? '⭐ BOTH AP DRAW (粒 +1)' : result === 'LOSE' ? '💀 LOSE (粒 -1)' : '⚖️ DRAW (変動なし)'}
             </span>
           </div>
           {tieBreakMissingCombo && (

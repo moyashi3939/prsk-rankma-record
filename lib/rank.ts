@@ -29,6 +29,7 @@ export interface MatchFlags {
   isFC: boolean;
   isLifeZero: boolean;
   isOpponentHigher: boolean; // 相手が格上（上位クラス）だったか
+  isBothAP?: boolean; // 両者APの引き分け（粒が1つ増える）
 }
 
 export const NO_FLAGS: MatchFlags = { isAP: false, isFC: false, isLifeZero: false, isOpponentHigher: false };
@@ -189,7 +190,10 @@ export function applyResult(
 
   const isMasterRank = next.rankName === MASTER;
 
-  if (isMasterRank) {
+  if (flags.isBothAP && result === 'DRAW') {
+    // 両者AP：引き分けだが、粒は1つ増える
+    gainGrain(next);
+  } else if (isMasterRank) {
     // マスター：粒は無限に増える。負けると1粒減る（0未満にはならない）
     if (isWin) next.grains += 1;
     else if (isLose) next.grains = Math.max(0, next.grains - 1);

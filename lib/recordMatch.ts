@@ -103,6 +103,7 @@ export async function recordMatchForOwner(owner: string, input: RecordMatchInput
       isFC: calc.myIsFC,
       isLifeZero: calc.isLifeZero,
       isOpponentHigher: !!input.isOpponentHigher,
+      isBothAP: calc.isBothAP,
     });
     const updated = await client.query(
       `UPDATE rank_status

@@ -5,7 +5,7 @@ import { ensureOwnerColumns } from '@/lib/schema';
 import { getOwnerId } from '@/lib/session';
 import { recordMatchForOwner } from '@/lib/recordMatch';
 import { baselineFromRow, formatRankStatus, replay, revertLegacy, stateFromRow } from '@/lib/rank';
-import { calcMatch, deriveMatchFlags } from '@/lib/matchCalc';
+import { calcMatch, deriveMatchFlags, isBothApRow } from '@/lib/matchCalc';
 
 // 対戦レコードの保存（記録の保存と、ランク・粒の更新を、サーバーで1回にまとめて行う）
 // 勝敗・スコア・ランクの計算は、サーバー側（lib/matchCalc.ts / lib/rank.ts）で行う。
@@ -123,13 +123,15 @@ export async function DELETE(request: Request) {
         rankStatus = formatRankStatus(row);
       } else {
         const remaining = await client.query(
-          `SELECT result, my_perf, my_great, my_good, my_bad, my_miss, is_opponent_higher
+          `SELECT result, my_perf, my_great, my_good, my_bad, my_miss, is_opponent_higher,
+                opp_perf, opp_great, opp_good, opp_bad, opp_miss, opp_disconnected
            FROM matches WHERE owner_id = $1 AND id > $2 ORDER BY id ASC`,
           [owner, row.baseline_known ? afterId : 0]
         );
         const records = remaining.rows.map((r) => ({
           result: (r.result ?? '') as string,
           flags: {
+            isBothAP: isBothApRow(r),
             ...deriveMatchFlags({
               perf: r.my_perf ?? 0,
               great: r.my_great ?? 0,
