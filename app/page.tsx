@@ -60,14 +60,16 @@ export default function Home() {
     ])
       .then(([historyData, rankStatusData]) => {
         if (Array.isArray(historyData)) {
-          setMatchLogs(historyData);
+          // ホームの戦績と最近の対戦は、いまのシーズンの分だけ（全シーズンは履歴画面で見られる）
+          const seasonLogs = historyData.filter((m: any) => m.season_id === rankStatusData?.seasonId);
+          setMatchLogs(seasonLogs);
           let wins = 0, losses = 0, draws = 0;
-          historyData.forEach((m: any) => {
+          seasonLogs.forEach((m: any) => {
             if (m.result.includes('WIN')) wins++;
             else if (m.result === 'LOSE') losses++;
             else draws++;
           });
-          setStats({ wins, losses, draws, totalMatches: historyData.length });
+          setStats({ wins, losses, draws, totalMatches: seasonLogs.length });
         }
 
         if (rankStatusData && !rankStatusData.error) {
@@ -511,7 +513,6 @@ export default function Home() {
       {/* 最初の状態を選ぶモーダル（初めて使うとき・データ初期化のあと） */}
       {!loading &&
         !setupDone &&
-        matchLogs.length === 0 &&
         !rankData.isPlacementCompleted &&
         rankData.placementMatchesPlayed === 0 && (
           <div className="fixed inset-0 bg-[#080910]/90 backdrop-blur-xl z-50 flex items-center justify-center p-4">

@@ -16,7 +16,11 @@ export async function POST(request: Request) {
     const body = await request.json();
 
     // すでに対戦記録があるときは、最初の状態を変えられない（記録とずれるため）
-    const count = await query('SELECT COUNT(*)::int AS n FROM matches WHERE owner_id = $1', [owner]);
+    const count = await query(`SELECT COUNT(*)::int AS n FROM matches
+       WHERE owner_id = $1
+         AND id > COALESCE((SELECT baseline_after_id FROM rank_status WHERE owner_id = $1), 0)`,
+      [owner]
+    );
     if (count.rows[0].n > 0) {
       return NextResponse.json(
         { error: '対戦記録があるため、最初の状態は変更できません。先にデータ初期化をしてください。' },
@@ -76,7 +80,6 @@ export async function POST(request: Request) {
          placement_class_index = NULL,
          bonus = $9,
          start_bonus = $9,
-         baseline_after_id = 0,
          updated_at = CURRENT_TIMESTAMP
        RETURNING *`,
       [owner, await getDefaultSeason(), v.rankName, v.classIndex, v.grains, v.played, v.completed, v.startRankName, v.bonus]

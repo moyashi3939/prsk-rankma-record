@@ -69,6 +69,7 @@ export default function AdminHomePage() {
 
   // 現在のシーズンに切替
   const handleSetCurrent = async (seasonName: string) => {
+    if (!confirm(`「${seasonName}」を適用しますか？\nシーズンが変わる全ユーザーのランク・粒・ボーナスが最初に戻ります（対戦履歴は残ります）。元には戻せません。`)) return;
     try {
       const res = await fetch('/api/admin/seasons', {
         method: 'POST',
